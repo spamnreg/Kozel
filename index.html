@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Сиверский козёл</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#14513a;color:#fff;min-height:100dvh}
+main{max-width:460px;margin:0 auto;padding:10px 12px 20px}
+h1{font-size:40px;text-align:center;margin:30px 0 20px}
+input,button{font:inherit;border:0;border-radius:10px;padding:12px}
+input{width:100%;margin-bottom:10px;color:#111;background:#fff}
+button{background:#f2c14e;color:#222;font-weight:600;cursor:pointer}
+button.alt{background:#ffffff26;color:#fff}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.col{display:flex;flex-direction:column;gap:10px}
+.bar{display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:8px;background:#0003;border-radius:10px;padding:8px 10px}
+.t0{color:#8fd0ff}.t1{color:#ffb3a1}
+.table{display:grid;grid-template-columns:100px 1fr 100px;grid-template-areas:". top ." "left mid right" "me me me";align-items:center;margin-top:8px}
+.who{text-align:center;font-size:13px;min-width:0}
+.who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:84px;height:93px;display:block;margin:0 auto;border-radius:16px}
+.who.turn .av{background:#f2c14e55;outline:3px solid #f2c14e}
+.mine{grid-area:me;display:flex;justify-content:center;align-items:center;margin-top:4px;gap:6px;grid-column:1/-1}
+.mine .who{width:56px}.mine .av{width:51px;height:56px}
+.mine button{padding:2px;font-size:12px;width:56px;height:48px;line-height:1.1}
+.mine .sign{font-size:9.500px}.sign i{display:block;font-style:normal;font-size:17px}
+.mine{gap:4px}
+.mine .catch{width:62px;font-size:11px}
+.mine .food{width:48px;font-size:24px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.food svg{width:38px;height:38px;pointer-events:none}
+.catch{background:#d63b2f;color:#fff}
+.who small{display:block;color:#fff;opacity:.85}
+.mid{grid-area:mid;position:relative;height:170px}
+.mid .card{position:absolute;width:50px;height:70px;font-size:19px}
+.p0{left:calc(50% - 24px);bottom:0}.p1{left:0;top:51px}.p2{left:calc(50% - 24px);top:0}.p3{right:0;top:51px}
+.win{outline:4px solid #f2c14e}
+.face{width:100%;height:100%;display:block}
+.skin .face{width:44px;height:62px}
+.preview{display:flex;gap:4px;margin-top:8px;justify-content:center}.preview>*{width:19%;height:auto;aspect-ratio:5/7}
+.card{width:66px;height:92px;border-radius:8px;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;font-weight:700;line-height:1.1;box-shadow:0 2px 5px #0006;padding:0}
+.card.red{color:#c8102e}
+.card.off{filter:brightness(.6)}
+.card.trump{background:#fff3c4;box-shadow:0 0 0 3px #f2c14e}
+button.card:disabled{opacity:1}
+.hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.back.ghost{opacity:.35}.piles{min-height:30px;align-items:center;display:flex;justify-content:space-between;font-size:12px;margin-top:4px}
+.back{display:inline-block;width:22px;height:30px;border-radius:4px;border:2px solid #fff;background:var(--back) center/cover;margin-right:-14px;vertical-align:middle}
+.panel{background:#0004;border-radius:12px;padding:8px;margin-top:10px;text-align:center}
+.panel p{margin-bottom:8px}
+.dispute{font-size:13px;border:2px solid #f2c14e}.dispute table{width:100%;margin:4px 0;border-collapse:collapse}.dispute td{padding:2px 4px;text-align:left}
+.looks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.pick{background:#ffffff14;color:#fff;padding:4px;border:2px solid transparent;font-size:11px;min-width:0}
+.pick.sel{border-color:#f2c14e;background:#f2c14e33}
+.looks .av{width:100%;height:auto}
+.tool{background:none;color:#fff;padding:0;font-weight:400;text-decoration:underline}
+.trumpbox{background:#fff;color:#111;border:3px solid #f2c14e;border-radius:12px;padding:2px 14px;font-size:26px;font-weight:700;white-space:nowrap;line-height:1.3}
+.trumpbox b{font-size:30px;line-height:1}.trumpbox.red{color:#c8102e}.trumpbox em{font-size:10px;line-height:1;font-style:normal;color:#111}
+.who{position:relative}
+.say{position:absolute;z-index:3;background:#f4f4f4;color:#222;border:3px solid #9a9a9a;border-radius:14px;padding:4px 8px;font-size:12px;font-weight:600;line-height:1.3;width:max-content;max-width:104px}
+.say::after{content:'';position:absolute;width:10px;height:10px;background:#f4f4f4;border:solid #9a9a9a;border-width:0 3px 3px 0}
+.say.ask{font-size:15px;font-weight:700;padding:6px 10px;z-index:6;animation:pop .35s ease-out}@keyframes pop{from{opacity:0;scale:.6}}
+.say.won{border-color:#22a447;background:#e3f8e8}.say.won::after{border-color:#22a447;background:#e3f8e8}
+.say.lost{border-color:#d63b2f;background:#fde7e5}.say.lost::after{border-color:#d63b2f;background:#fde7e5}
+.say-top{left:calc(50% + 52px);top:34px}.say-top::after{left:-8px;top:18px;transform:rotate(135deg)}
+.say-left{left:4px;bottom:calc(100% - 6px)}.say-left::after{left:36px;bottom:-8px;transform:rotate(45deg)}
+.say-right{right:4px;bottom:calc(100% - 6px)}.say-right::after{right:36px;bottom:-8px;transform:rotate(45deg)}
+.say-me{left:50%;transform:translateX(-50%);top:calc(100% - 2px);max-width:250px;white-space:nowrap}.say-me::after{left:calc(50% - 5px);top:-8px;transform:rotate(225deg)}
+.table .mid{height:214px}
+.table .mid::before{content:'';position:absolute;inset:0 -10px -8px;background:var(--table) center/100% 100% no-repeat}
+.table .mid::after{content:'';position:absolute;left:calc(50% - 20px);top:52px;width:40px;height:40px;background:var(--logo) center/contain no-repeat;opacity:.3;transform:scaleY(.73);pointer-events:none}
+.mid .card{box-shadow:0 3px 0 #0005,0 5px 6px #0006;transform:perspective(300px) rotateX(50deg) rotate(var(--turn,0deg))}
+.table .mid .p0{left:54px;top:73px;right:auto;bottom:auto;--turn:7deg}.table .mid .p1{left:12px;top:34px;right:auto;bottom:auto;--turn:21deg}.table .mid .p2{left:66px;top:1px;right:auto;bottom:auto;--turn:7deg}.table .mid .p3{left:107px;top:42px;right:auto;bottom:auto;--turn:-7deg}
+.mid .card,.mid .item{z-index:1}
+.item{position:absolute;width:42px;height:42px;padding:0;background:none;border-radius:50%}
+.item svg{width:100%;height:100%;display:block;overflow:visible}
+.steam{opacity:0;animation:steam 2.6s ease-out infinite;animation-delay:var(--t,0s)}.steam.s2{animation-delay:calc(var(--t,0s) - .9s)}.steam.s3{animation-delay:calc(var(--t,0s) - 1.7s)}
+@keyframes steam{0%{opacity:0;transform:translateY(4px)}35%{opacity:.85}100%{opacity:0;transform:translateY(-8px)}}
+.ember{animation:ember 1.3s ease-in-out infinite alternate}@keyframes ember{to{fill:#ffd23e}}
+.item.smoking .cig{display:none}.itch{animation:itch .22s ease-in-out infinite alternate}@keyframes itch{to{transform:translate(2px,-2px)}}.item.taken{opacity:.15}.item.gone{opacity:0}.item{transition:opacity .4s}
+#room{position:fixed;inset:0;z-index:-1;pointer-events:none}#room svg{display:block}
+#room .snow,#room .rain{display:none}#room[data-weather=snow] .snow,#room[data-weather=rain] .rain{display:inline}
+.flake{animation:fall linear infinite}.drop{animation:fall linear infinite}@keyframes fall{to{transform:translate(var(--drift,-8px),var(--fall))}}
+.branch{animation:sway 5s ease-in-out infinite}@keyframes sway{0%,100%{transform:translate(14px,0) rotate(0)}20%{transform:rotate(-5deg)}32%{transform:rotate(3deg)}45%{transform:rotate(-3deg)}70%{transform:translate(6px,2px) rotate(2deg)}}
+.leaf{animation:flutter .9s ease-in-out infinite alternate}@keyframes flutter{to{transform:rotate(18deg)}}
+.flame{animation:flame .9s ease-in-out infinite alternate}@keyframes flame{0%{transform:scale(.92,.86)}50%{transform:scale(1.04,1.08)}100%{transform:scale(.97,.98)}}
+.glow{animation:glow 1.7s ease-in-out infinite alternate}@keyframes glow{0%{opacity:.55}40%{opacity:1}70%{opacity:.7}100%{opacity:.95}}
+.screen .mv{animation:pan 2.6s linear both}@keyframes pan{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
+.breath{animation:breath 2.4s ease-in-out infinite alternate}@keyframes breath{to{transform:scale(1.04,1.09)}}
+.zzz{animation:steam 3s ease-out infinite}
+.stroll{animation:stroll 10.5s linear both}@keyframes stroll{from{transform:translate(var(--from),var(--y))}to{transform:translate(var(--to),var(--y))}}
+.leg{animation:step .28s linear infinite alternate}.leg.l1{animation-delay:-.28s}@keyframes step{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
+.tail{transform-origin:-16px -2px;animation:flutter 1.1s ease-in-out infinite alternate}
+button.item{box-shadow:0 0 0 2px #f2c14e}
+.i0{left:117px;top:84px}.i1{left:2px;top:74px}.i2{left:15px;top:-6px}.i3{left:130px;top:5px}
+.items{position:absolute;left:0;right:0;top:34px;z-index:7;display:flex;gap:4px;justify-content:center;background:#0b2f22ee;padding:8px;border-radius:12px}.items .pick{width:44px;height:44px}.items svg{width:100%;height:100%}
+.blink{opacity:0;animation:blink 6.5s infinite}@keyframes blink{0%,96.5%,99%,100%{opacity:0}97%,98.5%{opacity:1}}
+.glance{transition:transform .18s}
+.ctor-top{display:flex;gap:8px;align-items:center}.ctor-top .av{width:130px;height:146px;flex:none}
+.tabs,.opts{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}.opts{margin:8px 0;min-height:66px;align-content:center}
+.chip{padding:6px 8px;font-size:12px}.swatch{width:34px;height:34px;border-radius:50%;border:3px solid #fff3;padding:0}.swatch.sel{border-color:#f2c14e;box-shadow:0 0 0 2px #f2c14e}.dice{padding:6px 12px;font-size:13px}
+.item.ready{animation:ready .5s ease-in-out infinite alternate;opacity:1}.item.ready::after{content:'🥂?';position:absolute;left:50%;top:-12px;transform:translateX(-50%);font-size:12px;white-space:nowrap}
+@keyframes ready{to{transform:translateY(-7px) scale(1.12)}}
+.clink{position:absolute;left:calc(50% - 22px);top:48px;width:44px;height:44px;z-index:4;animation:clink .9s ease-in both}.clink svg{width:100%;height:100%}
+.c0{--x:55px;--y:70px;--r:-18deg}.c1{--x:-55px;--y:70px;--r:18deg}.c2{--x:-55px;--y:-70px;--r:18deg}.c3{--x:55px;--y:-70px;--r:-18deg}
+@keyframes clink{0%{transform:translate(var(--x),var(--y))}55%{transform:translate(calc(var(--x)*.2),calc(var(--y)*.12)) rotate(var(--r))}70%{transform:translate(calc(var(--x)*.35),calc(var(--y)*.18))}85%,100%{transform:translate(calc(var(--x)*.2),calc(var(--y)*.12)) rotate(var(--r))}}
+.boom{position:absolute;left:0;right:0;top:96px;text-align:center;font-weight:800;font-size:18px;color:#ffe28a;text-shadow:0 2px 4px #000;z-index:4;animation:boom .9s both}
+@keyframes boom{0%,50%{opacity:0;transform:scale(.4)}65%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:scale(1)}}
+.sip{animation:sip 1.8s ease-in-out both}@keyframes sip{0%,100%{transform:translate(8px,30px)}25%,75%{transform:translate(0,0)}}
+.puff{opacity:0;animation:puff 1.2s ease-out both}@keyframes puff{20%{opacity:.8}100%{opacity:0;transform:translate(8px,-16px)}}
+body.playing{overflow:hidden}
+body.playing main{position:fixed;inset:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px) 0;max-width:none;margin:0;padding:0;overflow:hidden}
+.game{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:6px 10px;transform-origin:0 0;position:relative}
+.ztable{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center}
+.zside{display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.game.wide{flex-direction:row;align-items:stretch;gap:14px}.wide .ztable,.wide .zside{flex:1 1 0;min-width:0}
+.game .table{margin-top:0}.game .hand{margin-top:0;min-height:190px;align-content:flex-start}
+.panelwrap{position:relative;height:62px}
+.panelwrap .panel{position:absolute;left:0;right:0;bottom:0;margin:0;min-height:62px;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:6;background:#0b3325f2}
+.panelwrap .panel p{margin-bottom:4px;line-height:18px}.panelwrap button{padding:6px 9px;font-size:13px;min-width:30px}.panelwrap .row{gap:4px;flex-wrap:nowrap}
+.tools{position:absolute;left:0;top:0;z-index:8;display:flex;gap:3px}.tools button{width:30px;height:30px;padding:0;background:#ffffff26}
+.status{display:flex;align-items:center;gap:8px;background:#0004;border-radius:12px;padding:6px 8px}
+.trumpbox{flex:none;width:46px;height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
+.events{flex:1;min-width:0;height:60px;overflow-y:auto;font-size:11px;line-height:15px;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff66 transparent}
+.teams{flex:none;max-width:56%;font-size:14px;font-weight:600;line-height:15px;text-align:right}
+.teams div{display:flex;justify-content:flex-end;align-items:center;gap:5px;line-height:28px}.teams span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.teams b{font-size:22px;flex:none}
+.items{flex-wrap:wrap}.items p{width:100%;font-size:12px;text-align:center}.items .pick{height:58px;width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center}.items .pick svg{width:36px;height:36px}.items small{font-size:9px}
+.badge{position:absolute;left:50%;top:0;display:flex;align-items:center;transform:translateX(8px);font-size:11px;font-weight:700;color:#fff;z-index:2}
+.badge .goat{width:25px;height:25px;background:#f1ddb0;border:1.500px solid #fff;border-radius:50%;padding:1px;margin-right:-5px}
+.finale{position:absolute;inset:0;z-index:20;background:#08251af2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px}
+.verdict{font-size:20px;font-weight:700}.goats{display:flex;gap:10px;justify-content:center}.n1 .goats .goat{width:250px;height:262px}.n3 .goats .goat{width:112px;height:118px}.goats .goat{width:172px;height:181px;animation:nod .5s ease-in-out 6 alternate}.goats .second{animation-delay:.25s;transform:scaleX(-1)}
+.maw{transform-origin:100px 124px;animation:maw .22s ease-in-out 14 alternate}@keyframes maw{from{transform:scaleY(.3)}to{transform:scaleY(1.300)}}
+@keyframes nod{to{translate:0 -8px}}
+.bee{font-size:34px;font-weight:900;color:#ffe28a;letter-spacing:1px;animation:bee 2s ease-out both}@keyframes bee{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.150)}100%{transform:scale(1)}}
+.final-score{font-size:14px;opacity:.85}.finale button{font-size:18px;padding:12px 40px}
+.logo{display:block;width:100%;max-width:280px;height:auto;margin:6px auto 10px}
+.tableskin img{display:block;width:40px;height:44px}
+:root body{background:#3a1f10}
+.panel{background:#22100699}.panelwrap .panel{background:#2a1409f2}.status{background:#22100699}.finale{background:#1d0d05f4}
+.corner{position:absolute;left:0;top:0;z-index:8;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.corner button{width:30px;height:30px;padding:0;background:#ffffff26;color:#fff}
+.ztable>.teams{position:absolute;right:0;top:0;z-index:2;max-width:134px;background:#22100699;border-radius:10px;padding:3px 7px}
+.ztable>.teams div{line-height:24px;font-size:12px}.ztable>.teams b{font-size:20px}
+.status{flex-direction:column;align-items:stretch;gap:4px}.status .events{height:45px;flex:none;font-size:12px}.chatslot{height:28px;flex:none}
+#rooms{position:fixed;inset:0;z-index:25;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+#rooms .panel{width:100%;max-width:420px;max-height:100%;display:flex;flex-direction:column;gap:10px;background:#2a1409;margin:0}#rooms h1{margin:0;font-size:20px}
+#rooms .list{overflow-y:auto;min-height:60px;display:flex;flex-direction:column;gap:6px}
+.found{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ffffff14;border-radius:10px;padding:8px 10px;text-align:left}
+.found div{min-width:0}.found b,.found small{display:block;overflow-wrap:anywhere}.found small{opacity:.75}.found span{opacity:.7;white-space:nowrap}
+.private{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}.private input{width:auto!important;margin:0}
+#chat{position:fixed;z-index:20;display:flex;gap:4px;margin:0}#chat[hidden]{display:none}
+#chat input{flex:1;min-width:0;margin:0;padding:0 .7em;font:inherit;border:0;border-radius:8px;background:#ffffffe6;color:#1c140c}
+#chat button{flex:none;width:2.8em;padding:0;margin:0;font:inherit;border-radius:8px}
+#chat.typing{background:#2a1409;border-radius:10px;padding:4px;box-sizing:border-box;box-shadow:0 2px 12px #0009}
+.say.chat{background:#fffbea;border-color:#d9a73a;white-space:normal;max-width:130px;width:max-content;overflow-wrap:anywhere;z-index:6}.say.chat::after{background:#fffbea;border-color:#d9a73a}.say-me.chat{max-width:220px}
+.say-top{left:auto;right:calc(50% + 46px);top:48px}.say-top::after{left:auto;right:-8px;top:14px;transform:rotate(-45deg)}
+.panelwrap .row.deals{flex-wrap:wrap;max-width:300px}.panelwrap .deals button{padding:4px 9px}
+.mid .card.fly{z-index:9;animation:fly .6s cubic-bezier(.5,0,.8,.6) both}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(14deg) scale(.4);opacity:.15}}
+body.choosing{overflow:hidden}
+body.choosing main{position:fixed;inset:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px) 0;max-width:none;margin:0;padding:0;overflow:hidden}
+.setup{position:absolute;left:0;top:0;transform-origin:0 0;padding:4px 10px}
+.setup .cols{display:flex;flex-direction:column;gap:6px}.setup .cols>.col{gap:6px;min-width:0}
+.setup .logo{max-width:192px;margin:0 auto 4px}
+.setup.wide{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-items:start}
+.setup.wide .logo{max-width:138px;grid-column:1;grid-row:1}.setup.wide .cols{display:contents}
+.setup.wide .cols>.col:first-child{grid-column:1;grid-row:2}.setup.wide .cols>.col:last-child{grid-column:2;grid-row:1/3;align-self:center}
+.setup .panel{margin:0;padding:6px}.setup .panel p{margin-bottom:4px;font-size:13px}
+.setup .ctor-top .av{width:92px;height:103px}.setup .opts{margin:4px 0;min-height:56px}
+.setup .dice{display:block;margin:0 auto}
+.setup .preview{margin-top:4px}.setup .preview>*{width:11%}
+.setup .pick.skin{padding:3px}
+.setup .pick.tableskin{padding:2px}
+.setup input{margin:0;padding:9px}.setup button{padding-block:8px}.setup .head h1{margin:0;font-size:22px}.setup .head{align-items:center}
+.setup .play{display:flex;align-items:center;justify-content:space-between;gap:10px}.setup .play button{flex:1}
+.log{font-size:12px;opacity:.75;margin-top:10px;text-align:center}
+#err{position:fixed;left:12px;right:12px;top:8px;background:#b3261e;border-radius:10px;padding:10px;text-align:center;display:none;z-index:5}
+.seat{flex:1 1 45%;min-height:64px}
+</style>
+</head>
+<body>
+<div id="err"></div>
+<main id="app"></main>
+<script>
+const app = document.getElementById('app');
+const SYM = {C:'♣',S:'♠',H:'♥',D:'♦'}, SUIT = {C:'крести',S:'пики',H:'черви',D:'бубны'};
+const FACE = {J:'В',Q:'Д',K:'К',A:'Т',T:'10'};
+// Персонаж собирается в конструкторе. Цвет одежды показывает команду.
+const OPT = {
+  g:{t:'Пол', names:['Парень','Девушка']},
+  skin:{t:'Кожа', colors:['#ffe3cc','#fbd9bb','#eebb91','#c98e63','#9a6440','#6b4128']},
+  hair:{t:'Волосы', colors:['#1f1a1a','#4a3020','#8a4a22','#c4622a','#e3b45c','#e8e4da','#8f9296','#7a3f9a']},
+  eyes:{t:'Глаза', colors:['#5a3d26','#3f6b3a','#35607a','#7a8a95','#24140f','#6a3f6e']},
+  brows:{t:'Брови', names:['Обычные','Густые','Тонкие','Дугой','Хмурые']},
+  mouth:{t:'Рот', names:['Улыбка','Широкая','Спокойный','Ухмылка','Удивление']},
+  beard:{t:'Борода', names:['Нет','Щетина','Короткая','Густая','Эспаньолка']},
+  mus:{t:'Усы', names:['Нет','Тонкие','Густые','Подкрученные']},
+  style:{t:'Причёска', names:['Короткая','Кудри','Боб','Длинные','Косы','Пучок','Хвост','Ирокез','Лысина']},
+  hat:{t:'Убор', names:['Нет','Кепка','Шляпа','Берет','Бандана','Капитан','Поварской','Венок','Платок','Капюшон','Очки пилота']},
+  glasses:{t:'Очки', names:['Нет','Круглые','Квадратные','Тёмные','Монокль']}
+};
+const optCount = k => (OPT[k].names || OPT[k].colors).length;
+const fullLook = l => Object.fromEntries(Object.keys(OPT).map(k => [k, l && l[k] >= 0 && l[k] < optCount(k) ? l[k] : (k === 'skin' || k === 'hair' ? 1 : 0)]));
+function randomChar(g = Math.random() < .5 ? 0 : 1){
+  const any = k => Math.floor(Math.random() * optCount(k)), rare = k => Math.random() < .35 ? any(k) : 0;
+  return {g, skin:any('skin'), hair:any('hair'), eyes:any('eyes'), mouth:any('mouth'), beard:g ? 0 : rare('beard'), mus:g ? 0 : rare('mus'),
+    style:g ? 1 + Math.floor(Math.random() * 6) : [0,0,1,7,8,3][Math.floor(Math.random() * 6)], hat:rare('hat'), glasses:rare('glasses')};
+}
+let myName = '';
+try { myName = (localStorage.getItem('kozelName') || '').slice(0, 16); } catch {}
+const nameField = () => `<input id="name" placeholder="Ваше имя" maxlength="16" autocomplete="off" value="${esc(myName)}">`;
+function bindName(){
+  const e = document.getElementById('name');
+  e.oninput = () => { myName = e.value; try { localStorage.setItem('kozelName', myName); } catch {} };
+  e.onblur = () => setTimeout(fit, 250);
+}
+let myLook = fullLook({});
+try { myLook = fullLook(JSON.parse(localStorage.getItem('kozelLook'))); } catch {}
+let lookTab = 'g';
+const ctorHtml = look => {
+  const o = OPT[lookTab];
+  const opts = o.colors
+    ? o.colors.map((c, i) => `<button class="swatch ${look[lookTab] === i ? 'sel' : ''}" data-opt="${i}" style="background:${c}" aria-label="${o.t} ${i + 1}"></button>`)
+    : o.names.map((n, i) => `<button class="pick chip ${look[lookTab] === i ? 'sel' : ''}" data-opt="${i}">${n}</button>`);
+  return `<div class="ctor-top">${avatar(look, 0, null, false, 9)}<div class="tabs">${Object.keys(OPT).map(k => `<button class="pick chip ${k === lookTab ? 'sel' : ''}" data-tab="${k}">${OPT[k].t}</button>`).join('')}</div></div>
+    <div class="opts">${opts.join('')}</div><button class="alt dice" data-dice>🎲 Случайный</button>`;
+};
+function bindCtor(box, look, onChange){
+  let cur = fullLook(look);
+  const draw = () => {
+    box.innerHTML = ctorHtml(cur);
+    box.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { lookTab = b.dataset.tab; draw(); });
+    const set = next => { cur = next; myLook = next; try { localStorage.setItem('kozelLook', JSON.stringify(next)); } catch {} draw(); if (onChange) onChange(next); };
+    box.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => {
+      const next = {...cur, [lookTab]: +b.dataset.opt};
+      if (lookTab === 'g') { if (next.g) Object.assign(next, {beard:0, mus:0, style:3}); else next.style = 0; }
+      set(next);
+    });
+    box.querySelector('[data-dice]').onclick = () => set(randomChar());
+  };
+  draw();
+}
+
+// редкие взгляды по сторонам: направление и пауза каждый раз случайные
+const glances = {};
+const glanceX = seat => (glances[seat] && Date.now() < glances[seat].until ? glances[seat].dir * 2.800 : 0);
+setInterval(() => {
+  const now = Date.now();
+  for (const seat of [0, 1, 2, 3, 9]) {
+    const g = glances[seat] || (glances[seat] = {dir:0, until:0, next:now + 1000 + Math.random() * 5000});
+    if (now >= g.next) {
+      g.dir = Math.random() < .5 ? -1 : 1;
+      g.until = now + 500 + Math.random() * 800;
+      g.next = g.until + 2000 + Math.random() * 6000;
+    }
+    document.querySelectorAll(`.glance[data-seat="${seat}"]`).forEach(e => e.style.transform = `translateX(${glanceX(seat)}px)`);
+  }
+}, 200);
+
+// атрибуты на столе в аксонометрии: вид сверху-спереди, с толщиной и тенью (поле 40×40)
+const shade = (rx = 13, cy = 35) => `<ellipse cx="22" cy="${cy}" rx="${rx}" ry="${(rx * .32).toFixed(1)}" fill="#000" opacity=".3"/>`;
+const plate = () => `${shade(19, 33)}<path d="M2 29v2.500a18 8 0 0 0 36 0V29z" fill="#b9b4aa"/><ellipse cx="20" cy="29" rx="18" ry="8" fill="#f4f1ea" stroke="#c9c4ba" stroke-width=".800"/><ellipse cx="20" cy="29" rx="13" ry="5.500" fill="none" stroke="#d8d3c8"/>`;
+// откушенный край: всё по одну сторону от x, граница идёт полукружиями зубов
+let biteSeq = 0;
+function bitten(art, x, keepLeft){
+  const id = 'bite' + (++biteSeq);
+  let edge = `M${keepLeft ? -5 : 45} -5H${x}`;
+  for (let i = 0; i < 8; i++) edge += `a3.600 3.600 0 0 ${keepLeft ? 0 : 1} 0 6.500`;
+  return `<clipPath id="${id}"><path d="${edge}H${keepLeft ? -5 : 45}Z"/></clipPath><g clip-path="url(#${id})">${art}</g>`;
+}
+const crumbs = on => (on ? '<g fill="#e9b566" stroke="#8a5a1a" stroke-width=".300"><circle cx="8" cy="30" r="1"/><circle cx="30" cy="33" r="1.200"/><circle cx="33" cy="28" r=".800"/><circle cx="14" cy="34" r=".700"/></g>' : '');
+const COFFEE = {
+  saucer: () => `${shade(18, 34)}<path d="M3 30v1.500a17 6 0 0 0 34 0V30z" fill="#b9c0c8"/><ellipse cx="20" cy="30" rx="17" ry="6" fill="#eef1f4"/><ellipse cx="20" cy="30.500" rx="10" ry="3.200" fill="#cdd3da"/>`,
+  cup: f => `<path d="M29 20q9-2 7 5q-2 5-9 4" fill="none" stroke="#e8ebee" stroke-width="3"/><path d="M9 19q0 13 11 13t11-13z" fill="#fff"/><path d="M24 22q5 0 6-2q-1 10-8 11.500q3-4 2-9.500z" fill="#d5dbe1"/><ellipse cx="20" cy="19" rx="11" ry="4.500" fill="#fff" stroke="#c4cbd2" stroke-width=".800"/><ellipse cx="20" cy="19.600" rx="9" ry="3.200" fill="#cbb9a4"/>${f ? `<ellipse cx="20" cy="${19.6 + (1 - f) * 1.6}" rx="${3 + 6 * f}" ry="${1 + 2.2 * f}" fill="#4a2a12"/><ellipse cx="19" cy="${19.3 + (1 - f) * 1.6}" rx="${4 * f}" ry="${1.2 * f}" fill="#a8713a"/>` : ""}`,
+};
+const ITEMS = [
+  {name:'Кофе', art:f => COFFEE.saucer() + COFFEE.cup(f) + `<g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="${f}"><path class="steam" d="M15 16q-4-4 0-7t0-7"/><path class="steam s2" d="M20 15q4-4 0-8t0-6"/><path class="steam s3" d="M25 16q-3-4 1-7t-1-6"/></g>`},
+  {name:'Пиво', art:f => `${shade(13, 36)}<path d="M28 17q10-1 9 8t-10 8" fill="none" stroke="#e8f4fa" stroke-width="3.400"/><path d="M9 13v21a10 4 0 0 0 20 0V13z" fill="#e8f4fa" fill-opacity=".25" stroke="#fff3d0" stroke-width="1.200"/>${f ? `<path d="M10 ${33 - 20 * f}V34a9 3.500 0 0 0 18 0V${33 - 20 * f}z" fill="#e8981a"/><path d="M14 ${34 - 19 * f}V34M20 ${35 - 19 * f}V36" stroke="#ffcf52" stroke-width="3" opacity=".85"/><g transform="translate(0 ${20 * (1 - f)})"><path d="M8 13q-1-4 3-5q1-5 7-4q4-3 8 0q6 0 4 5q3 3 0 5q-3 3-11 3t-11-4z" fill="#fffaf0"/><ellipse cx="19" cy="9.500" rx="8" ry="3" fill="#f1e7d0"/><circle cx="15" cy="9" r="1.800" fill="#fffdf6"/><circle cx="22" cy="8.500" r="2.200" fill="#fffdf6"/></g>` : ""}<ellipse cx="19" cy="13" rx="10" ry="3.800" fill="none" stroke="#fff" stroke-width="1"/><path d="M11 17v16" stroke="#fff" stroke-width="1.300" opacity=".6"/>`},
+  {name:'Виски', art:f => `${shade(13, 36)}<path d="M8 15l3 19a9 3.500 0 0 0 18 0l3-19z" fill="#dff1ff" fill-opacity=".3" stroke="#dff1ff" stroke-width="1.200"/>${f ? `<path d="M${11.3 - 1.7 * f} ${34 - 9 * f}L11.300 34a9 3.200 0 0 0 17.400 0L${28.7 + 1.7 * f} ${34 - 9 * f}z" fill="#a85a16"/><ellipse cx="20" cy="${34 - 9 * f}" rx="${8.7 + 1.7 * f}" ry="3.400" fill="#d8862a"/>` : ""}<g opacity="${f > .3 ? 1 : .8}" transform="translate(0 ${4 * (1 - f)})"><path d="M13 22l6-3l6 2.500l-6 3z" fill="#f4fbff"/><path d="M13 22v5l6 3v-5.500z" fill="#c4def0" opacity=".9"/><path d="M19 24.500v5.500l6-3.500v-5z" fill="#a9cbe4" opacity=".9"/></g><ellipse cx="20" cy="15" rx="12" ry="4.500" fill="#fff" fill-opacity=".12" stroke="#f2faff" stroke-width="1.300"/><path d="M11 18l2 13" stroke="#fff" stroke-width="1.600" opacity=".7"/>`},
+  {name:'Водка', art:f => `${shade(9, 36)}<path d="M13 33v1.500a7 2.600 0 0 0 14 0V33z" fill="#a9cbe0"/><ellipse cx="20" cy="33" rx="7" ry="2.600" fill="#e4f3fc" stroke="#9cc4dd"/><path d="M12 14l3.500 17a4.500 2 0 0 0 9 0L28 14z" fill="#e8f6ff" fill-opacity=".45" stroke="#cfe8f7" stroke-width="1.200"/>${f ? `<path d="M${15.8 - 2.3 * f} ${31 - 11 * f}L15.800 31a4.200 1.800 0 0 0 8.400 0L${24.2 + 2.3 * f} ${31 - 11 * f}z" fill="#bfe2f8" fill-opacity=".9"/><ellipse cx="20" cy="${31 - 11 * f}" rx="${4.2 + 2.3 * f}" ry="2" fill="#f7fdff"/>` : ""}<ellipse cx="20" cy="14" rx="8" ry="3" fill="none" stroke="#f2faff" stroke-width="1.300"/><path d="M14.500 17l2.200 11" stroke="#fff" stroke-width="1.300"/>`},
+  {name:'Напиток', art:f => `${shade(11, 37)}<path d="M10 11l3 24a7 2.800 0 0 0 14 0l3-24z" fill="#fff" fill-opacity=".22" stroke="#fff" stroke-width="1.200"/>${f ? `<path d="M${13.3 - 2.3 * f} ${35 - 18 * f}L13.300 35a6.700 2.600 0 0 0 13.400 0L${26.7 + 2.3 * f} ${35 - 18 * f}z" fill="#d8324a"/><ellipse cx="20" cy="${35 - 18 * f}" rx="${6.7 + 2.3 * f}" ry="${2.4 + .8 * f}" fill="#f25a6e"/>` : ""}<path d="M20 19L28 2h6" fill="none" stroke="#7ee08a" stroke-width="2.500"/><ellipse cx="20" cy="11" rx="10" ry="3.800" fill="none" stroke="#fff" stroke-width="1.200"/><ellipse cx="10" cy="11.500" rx="5" ry="6" fill="#ffd23e" stroke="#fff"/><path d="M10 6.500v10M6 9l8 5M6 14l8-5" stroke="#fff3b0" stroke-width=".800"/><path d="M13 16l2 16" stroke="#fff" stroke-width="1.400" opacity=".6"/>`},
+  {name:'Снеки', art:f => `${shade(16, 35)}<ellipse cx="20" cy="22" rx="17" ry="7.500" fill="#24557f"/><g fill="#f2c566" stroke="#a8741f" stroke-width=".900">${['<ellipse cx="11" cy="21" rx="6" ry="4" transform="rotate(-20 11 21)"/>','<ellipse cx="28" cy="20" rx="6" ry="4.200" transform="rotate(18 28 20)"/>','<path d="M14 17l11-6l2 9z"/>','<ellipse cx="19" cy="23" rx="6.500" ry="4"/>','<ellipse cx="20" cy="17" rx="5" ry="3.500" transform="rotate(-10 20 17)"/>','<ellipse cx="28" cy="24" rx="4.500" ry="3"/>','<ellipse cx="8" cy="23" rx="4" ry="2.800"/>','<ellipse cx="32" cy="22" rx="3.800" ry="2.800"/>','<ellipse cx="24" cy="18" rx="4.200" ry="3"/>','<ellipse cx="14" cy="25" rx="4.500" ry="3"/>'].slice(0, Math.round(f * 10)).join("")}</g><path d="M3 22q2 14 17 14t17-14a17 7.500 0 0 1-34 0z" fill="#3d7fbf" stroke="#bfe0fa" stroke-width=".800"/><path d="M8 29q5 5 12 5" stroke="#8ec4ee" stroke-width="1.600" fill="none" stroke-linecap="round"/>`, bite:'<path d="M10 18q3-11 14-9q9 3 6 13q-10 8-20-4z" fill="#f2c566" stroke="#a8741f" stroke-width="1.500"/><circle cx="18" cy="15" r="1" fill="#a8741f"/><circle cx="24" cy="19" r="1" fill="#a8741f"/>'},
+  {name:'Пепельница', art:f => `${shade(19, 34)}<path d="M2 27v5a18 8.500 0 0 0 36 0v-5z" fill="#7d8792"/><path d="M6 33v3M14 37v3M26 37v3M34 33v3" stroke="#dfe5ea" stroke-width="1" opacity=".6"/><ellipse cx="20" cy="27" rx="18" ry="8.500" fill="#b9c2cc" stroke="#eef" stroke-width=".800"/><ellipse cx="20" cy="27.500" rx="13" ry="5.500" fill="#3c414a"/><path d="M7 27.500a13 5.500 0 0 1 26 0q-13-6-26 0z" fill="#23272e"/><ellipse cx="17" cy="29" rx="5" ry="2" fill="#8b8b88"/><g class="cig">${f ? `<path d="M36 21L${31 - 13 * f} ${23.1 + 4.9 * f}" stroke="#fff" stroke-width="3.800" stroke-linecap="round"/><path d="M36 21l-5 2.100" stroke="#d99a4e" stroke-width="3.900" stroke-linecap="round"/><path d="M${31 - 13 * f} ${23.1 + 4.9 * f}l2-.8" stroke="#9a9a96" stroke-width="3.800"/><circle class="ember" cx="${31 - 13 * f}" cy="${23.3 + 5 * f}" r="2.300" fill="#ff6a1a"/>` : ""}<g fill="none" stroke="#e6e6e6" stroke-width="1.600" stroke-linecap="round" transform="translate(${13 * (1 - f)} ${-5 * (1 - f)})" opacity="${f ? 1 : 0}"><path class="steam" d="M18 25q-5-5 0-10t-1-11"/><path class="steam s2" d="M18 25q5-6 1-11t2-10"/></g></g>`},
+  {name:'Бутерброд', art:f => `${plate()}<ellipse cx="21" cy="30" rx="13" ry="3.500" fill="#000" opacity=".18"/>${f ? `<g transform="translate(20 31) scale(.8) translate(-20 -37)">${f < 1 ? bitten(`<path d="M5 25v5l15 7l15-7v-5z" fill="#b87a30"/><path d="M20 30v7l15-7v-5z" fill="#965f22"/><path d="M5 25l15-7l15 7l-15 7z" fill="#e9b566"/><path d="M3.500 23q4 5 7 3.500t5 3.500t6 1.500t6-3t6-2t3.500-4v-2H3.500z" fill="#6fae3c"/><path d="M5 19v4l15 7l15-7v-4z" fill="#c9605c"/><path d="M5 19l15-7l15 7l-15 7z" fill="#ee948c"/><path d="M5 14v4l15 7l15-7v-4z" fill="#d79a4a"/><path d="M20 21v4l15-7v-4z" fill="#b87a30"/><path d="M5 14q1-4 15-8q14 4 15 8l-15 7z" fill="#f0c376" stroke="#8a5a1a" stroke-width=".800"/><g fill="#fff3d0"><ellipse cx="15" cy="12.500" rx="1.500" ry=".800"/><ellipse cx="22" cy="10.500" rx="1.500" ry=".800"/><ellipse cx="24" cy="15" rx="1.500" ry=".800"/><ellipse cx="19" cy="16" rx="1.500" ry=".800"/></g>`, 36 - (10 - Math.round(f * 10)) * 3, true) : `<path d="M5 25v5l15 7l15-7v-5z" fill="#b87a30"/><path d="M20 30v7l15-7v-5z" fill="#965f22"/><path d="M5 25l15-7l15 7l-15 7z" fill="#e9b566"/><path d="M3.500 23q4 5 7 3.500t5 3.500t6 1.500t6-3t6-2t3.500-4v-2H3.500z" fill="#6fae3c"/><path d="M5 19v4l15 7l15-7v-4z" fill="#c9605c"/><path d="M5 19l15-7l15 7l-15 7z" fill="#ee948c"/><path d="M5 14v4l15 7l15-7v-4z" fill="#d79a4a"/><path d="M20 21v4l15-7v-4z" fill="#b87a30"/><path d="M5 14q1-4 15-8q14 4 15 8l-15 7z" fill="#f0c376" stroke="#8a5a1a" stroke-width=".800"/><g fill="#fff3d0"><ellipse cx="15" cy="12.500" rx="1.500" ry=".800"/><ellipse cx="22" cy="10.500" rx="1.500" ry=".800"/><ellipse cx="24" cy="15" rx="1.500" ry=".800"/><ellipse cx="19" cy="16" rx="1.500" ry=".800"/></g>`}</g>` : ""}${crumbs(f < 1)}`, bite:'<path d="M9 22h22q0 6-11 6T9 22z" fill="#d79a4a" stroke="#8a5a1a"/><path d="M8 20q3 4 6 0t6 0t6 0t6 0" fill="none" stroke="#6fae3c" stroke-width="2.500"/><path d="M10 15h20v4H10z" fill="#e8847c"/><path d="M9 15q1-8 11-8t11 8z" fill="#e9b566" stroke="#8a5a1a"/>'},
+  {name:'Пицца', art:f => `${plate()}${f ? (f < 1 ? bitten(`<path d="M5 24v3.500l27 6.500v-3.500z" fill="#c98a36"/><path d="M5 24L32 17q8 6 0 13.500z" fill="#f6c552" stroke="#a86a1a" stroke-width=".800"/><path d="M32 17q8 6 0 13.500v3q9-8 1-15z" fill="#b87428"/><path d="M32 17q8 6 0 13.500" fill="none" stroke="#e0a44c" stroke-width="3.500"/><g fill="#c8382c"><ellipse cx="17" cy="24" rx="3" ry="1.900"/><ellipse cx="26" cy="21.500" rx="3" ry="1.900"/><ellipse cx="27" cy="27" rx="3" ry="1.900"/></g><path d="M13 26v4" stroke="#f6c552" stroke-width="1.600" stroke-linecap="round"/>`, 5 + (10 - Math.round(f * 10)) * 2.8, false) : `<path d="M5 24v3.500l27 6.500v-3.500z" fill="#c98a36"/><path d="M5 24L32 17q8 6 0 13.500z" fill="#f6c552" stroke="#a86a1a" stroke-width=".800"/><path d="M32 17q8 6 0 13.500v3q9-8 1-15z" fill="#b87428"/><path d="M32 17q8 6 0 13.500" fill="none" stroke="#e0a44c" stroke-width="3.500"/><g fill="#c8382c"><ellipse cx="17" cy="24" rx="3" ry="1.900"/><ellipse cx="26" cy="21.500" rx="3" ry="1.900"/><ellipse cx="27" cy="27" rx="3" ry="1.900"/></g><path d="M13 26v4" stroke="#f6c552" stroke-width="1.600" stroke-linecap="round"/>`) : ""}${crumbs(f < 1)}`, bite:'<path d="M20 31L9 9q11-7 22 0z" fill="#f6c552" stroke="#a86a1a"/><path d="M9 9q11-7 22 0" fill="none" stroke="#c98a36" stroke-width="4"/><g fill="#c8382c"><circle cx="17" cy="13" r="2.500"/><circle cx="24" cy="16" r="2.500"/><circle cx="20" cy="23" r="2.200"/></g>'},
+  {name:'Огурчик', art:f => `${plate()}${f ? bitten(`<ellipse cx="21" cy="28.500" rx="13" ry="2.600" fill="#000" opacity=".18"/><path d="M7 25q-3-8 8-10t18 0q5 6-6 10t-20 0z" fill="#5c8428" stroke="#3f5f1a"/><path d="M9 21q4-5 13-5t11 2" fill="none" stroke="#9cc25a" stroke-width="2.600" stroke-linecap="round"/><g fill="#b9d67a"><circle cx="13" cy="23" r="1.100"/><circle cx="21" cy="22" r="1.100"/><circle cx="28" cy="20" r="1.100"/></g>`, Math.round(f * 10) >= 7 ? 42 : 34 - (7 - Math.round(f * 10)) * 3.6, true) : ""}<g stroke="#4a6c20" stroke-width="1.100">${[[11,31],[20,33],[29,31]].slice(0, Math.max(0, Math.round(f * 10) - 7)).map(([x, y]) => `<g><ellipse cx="${x}" cy="${y}" rx="4.400" ry="2.600" fill="#cfe39a"/><ellipse cx="${x}" cy="${y}" rx="1.800" ry="1" fill="none" stroke="#8fb050" stroke-width=".700"/></g>`).join("")}</g>`, bite:'<path d="M11 28q-5-6 4-13t16-6q4 6-4 13t-16 6z" fill="#6f9a32" stroke="#3f5f1a"/><g fill="#a9c96a"><circle cx="16" cy="22" r="1.300"/><circle cx="22" cy="17" r="1.300"/><circle cx="26" cy="13" r="1.300"/></g>'}
+];
+const itemSvg = (i, f = 1) => `<svg viewBox="0 0 40 40">${ITEMS[i].art(f)}</svg>`;
+// пока едят или чокаются, посуда остаётся на столе
+const SLICE = '<ellipse cx="20" cy="20" rx="9" ry="8" fill="#cfe39a" stroke="#4a6c20" stroke-width="2.200"/><ellipse cx="20" cy="20" rx="3.600" ry="3" fill="none" stroke="#8fb050" stroke-width="1.200"/>';
+const takesSlice = (item, left) => item === 9 && left >= 7; // сначала дольки, потом сам огурец
+function onTable(item, left){
+  const f = left / 10;
+  if (item === 0) return COFFEE.saucer();
+  if (item === 7 || item === 8) return `${plate()}${crumbs(true)}`;
+  if (item === 9) return takesSlice(item, left) ? ITEMS[9].art(f) : `${plate()}`;
+  if (item === 5) return ITEMS[5].art(f); // миска со снеками, берут по одной штуке
+  return null; // стакан уходит целиком
+}
+function inHand(item, left){
+  if (item === 0) return COFFEE.cup(1);
+  if (takesSlice(item, left)) return SLICE;
+  return ITEMS[item].bite || ITEMS[item].art(1);
+}
+function consume(item, ms, skin, left = 10){
+  const d = `style="animation-delay:-${ms}ms"`;
+  const smoke = item === 6 ? [0,1,2].map(k => `<circle class="puff" cx="${66 + k*7}" cy="${56 - k*10}" r="${4 + k*2}" fill="#e8e8e8" style="animation-delay:${k*180 - ms}ms"/>`).join('') : '';
+  const what = item === 6 ? '<path d="M52 63l20 4" stroke="#fff" stroke-width="3.500"/><path d="M70 66.600l5 1" stroke="#ff7a2a" stroke-width="3.500"/>'
+    : `<g transform="translate(33 46) scale(.85)">${inHand(item, left)}</g>`;
+  return `<g class="sip" ${d}>${what}<ellipse cx="${item === 6 ? 66 : 66}" cy="${item === 6 ? 73 : 76}" rx="7" ry="8" fill="${skin}" stroke="rgba(110,50,25,.45)"/></g>${smoke}`;
+}
+// чтобы перерисовка не сбивала моргание, фаза анимации считается от часов
+const phaseOf = (sec, shift) => `style="animation-delay:-${((Date.now() / 1000 + shift) % sec).toFixed(2)}s"`;
+
+// рука у носа: то же движение и время, что у напитка, но пустая
+function scratch(ms, skin){
+  return `<g class="sip" style="animation-delay:-${ms}ms"><g class="itch"><path d="M63 68L53 55" stroke="rgba(110,50,25,.45)" stroke-width="6.500" stroke-linecap="round"/><path d="M63 68L53 55" stroke="${skin}" stroke-width="5" stroke-linecap="round"/><ellipse cx="66" cy="73" rx="8" ry="9" fill="${skin}" stroke="rgba(110,50,25,.45)"/></g></g>`;
+}
+function avatar(look, team, gesture, cards, seat = 0, using = null, item = 0, mirror = false, gestureMs = 0, left = 10){
+  const L = fullLook(look), girl = L.g === 1;
+  const hair = OPT.hair.colors[L.hair], skin = OPT.skin.colors[L.skin], iris = OPT.eyes.colors[L.eyes];
+  const style = ['short','curly','bob','long','braids','bun','tail','mohawk','bald'][L.style];
+  const shirt = team ? '#d9735c' : '#4a8fc4', shade = team ? '#b65643' : '#356f9f', line = '#5a3a2a', soft = 'rgba(110,50,25,.45)';
+  const up = gesture === 'roll';
+  const eye = x => `<ellipse cx="${x}" cy="45" rx="7.500" ry="8" fill="#fffdf8"/>
+    <g class="${up ? '' : 'glance'}" data-seat="${seat}" ${up ? '' : `style="transform:translateX(${glanceX(seat)}px)"`}><circle cx="${x}" cy="${up ? 40.500 : 46}" r="4.800" fill="${iris}"/><circle cx="${x}" cy="${up ? 40.500 : 46}" r="2.400" fill="#1d1210"/>
+    <circle cx="${x+2}" cy="${up ? 38.500 : 43.500}" r="1.700" fill="#fff"/></g>
+    <g class="blink" ${phaseOf(6.5, seat * 1.7)}><ellipse cx="${x}" cy="45" rx="8.200" ry="8.800" fill="${skin}"/><path d="M${x-7} 46q7 5 14 0" fill="none" stroke="#2b1a14" stroke-width="2"/></g>
+    <path d="M${x-8} 41q8-7 16 0" fill="none" stroke="#2b1a14" stroke-width="${girl ? 2.800 : 1.600}" stroke-linecap="round"/>
+    ${girl ? `<path d="M${x-7} 39l-3-3M${x+7} 39l3-3" stroke="#2b1a14" stroke-width="1.400"/>` : ''}`;
+  const shut = x => `<path d="M${x-7} 45q7 7 14 0" fill="none" stroke="#2b1a14" stroke-width="3" stroke-linecap="round"/>`;
+  const behind = {long:`<path d="M22 42C16 0 84 0 78 42C80 66 88 78 82 92Q66 80 50 84Q34 80 18 92C12 78 20 66 22 42z" fill="${hair}"/>`,
+    bob:`<path d="M20 44C14 2 86 2 80 44Q84 66 72 72H28Q16 66 20 44z" fill="${hair}"/>`,
+    braids:[22,78].map(x => [58,68,78].map(y => `<ellipse cx="${x}" cy="${y}" rx="7" ry="7.500" fill="${hair}"/>`).join('') + `<circle cx="${x}" cy="87" r="4" fill="#d9473f"/>`).join(''),
+    bun:`<circle cx="50" cy="12" r="13" fill="${hair}"/>`,
+    tail:`<path d="M70 22Q96 24 90 54Q88 70 96 80Q76 78 76 58Q78 40 68 34z" fill="${hair}"/>`}[style] || '';
+  const fringe = {short:`M24 42C16 6 72 0 80 24Q82 34 76 44L70 27L62 34L58 24Q44 36 30 31z`,
+    curly:`M24 42Q14 34 22 26Q18 14 32 16Q36 4 50 11Q64 4 68 16Q82 14 78 27Q86 34 76 43Q74 32 66 30Q58 36 50 29Q42 36 34 30Q26 32 24 42z`,
+    bun:`M24 42C20 8 80 8 76 42Q66 24 50 20Q34 24 24 42z`,
+    tail:`M24 42C18 6 82 6 76 42Q70 26 40 24Q30 28 24 42z`,
+    mohawk:`M42 26L38 6L46 14L50 0L55 13L64 5L58 26Q50 22 42 26z`,
+    bald:''}[style];
+  const top = fringe === undefined ? `M23 44C16 2 84 2 77 44Q72 30 62 27L58 33L52 24Q40 34 29 33z` : fringe;
+  const beard = [
+    '',
+    `<path d="M27 52Q32 72 50 72T73 52Q64 62 50 58Q36 62 27 52z" fill="${hair}" opacity=".35"/>`,
+    `<path d="M26 50Q30 76 50 76T74 50Q66 64 58 58H42Q34 64 26 50z" fill="${hair}" stroke="${soft}"/>`,
+    `<path d="M25 48Q22 70 36 82Q42 92 50 92T64 82Q78 70 75 48Q68 62 58 57H42Q32 62 25 48z" fill="${hair}" stroke="${soft}"/>`,
+    `<path d="M41 66Q50 64 59 66Q56 80 50 82Q44 80 41 66z" fill="${hair}" stroke="${soft}"/>`][L.beard];
+  const lip = girl ? '#c2414f' : '#7c3b30';
+  const mouth = [
+    `<path d="M42 61q8 7 16 0" fill="${girl ? '#c9545a' : 'none'}" stroke="${lip}" stroke-width="1.900" stroke-linecap="round"/>`,
+    `<path d="M39 60q11 14 22 0z" fill="#7a2230" stroke="${lip}" stroke-width="1.600" stroke-linejoin="round"/><path d="M41.500 61h17q-2 3-8.500 3t-8.500-3z" fill="#fff"/>`,
+    `<path d="M43 63h14" stroke="${lip}" stroke-width="${girl ? 3 : 2}" stroke-linecap="round"/>`,
+    `<path d="M42 64q10 2 17-6" fill="none" stroke="${lip}" stroke-width="2" stroke-linecap="round"/>`,
+    `<ellipse cx="50" cy="63" rx="4" ry="4.800" fill="#7a2230" stroke="${lip}" stroke-width="1.600"/>`][L.mouth];
+  const mustache = [
+    '',
+    `<path d="M50 57q-5 3-10 2M50 57q5 3 10 2" fill="none" stroke="${hair}" stroke-width="1.800" stroke-linecap="round"/>`,
+    `<path d="M50 55q-10-1-13 6q7 2 13-2q6 4 13 2q-3-7-13-6z" fill="${hair}" stroke="${soft}" stroke-width=".7"/>`,
+    `<path d="M50 57q-6 5-13 2q-4-2-3-6M50 57q6 5 13 2q4-2 3-6" fill="none" stroke="${hair}" stroke-width="2.800" stroke-linecap="round"/>`][L.mus];
+  const glasses = [
+    '',
+    [37,63].map(x => `<circle cx="${x}" cy="45" r="11" fill="none" stroke="#7a5a2a" stroke-width="2"/>`).join('') + '<path d="M48 44h4" stroke="#7a5a2a" stroke-width="2"/>',
+    [37,63].map(x => `<rect x="${x-11}" y="36" width="22" height="17" rx="3" fill="none" stroke="#222" stroke-width="2.400"/>`).join('') + '<path d="M48 43h4" stroke="#222" stroke-width="2.400"/>',
+    [37,63].map(x => `<path d="M${x-12} 37h24q0 18-12 18t-12-18z" fill="#101828" fill-opacity=".45" stroke="#101828" stroke-width="2"/>`).join('') + '<path d="M49 39h2" stroke="#101828" stroke-width="2.500"/>',
+    '<circle cx="63" cy="45" r="11" fill="#cfefff" fill-opacity=".15" stroke="#d9a73a" stroke-width="2.200"/><path d="M73 50q6 14-2 30" fill="none" stroke="#d9a73a" stroke-width="1"/>'][L.glasses];
+  const hat = [
+    '',
+    `<path d="M24 28C22 2 78 2 76 28z" fill="#3d4f66"/><path d="M22 27q28-8 56 0q-4 7-28 4q-24 3-28-4z" fill="#2b3a4d"/>`,
+    `<ellipse cx="50" cy="23" rx="40" ry="9" fill="#e9c877" stroke="#b08d45"/><path d="M28 22C30-2 70-2 72 22z" fill="#f0d48a" stroke="#b08d45"/><path d="M29 17q21 6 42 0v5q-21 6-42 0z" fill="#b8453c"/>`,
+    `<ellipse cx="46" cy="17" rx="32" ry="13" fill="#a8383b" transform="rotate(-10 46 17)"/><path d="M45 5l2-5" stroke="#a8383b" stroke-width="3"/>`,
+    `<path d="M24 28Q50 14 76 28L75 34Q50 22 25 34z" fill="#3f8f86"/><path d="M76 30l12-4-6 9 8 5-14-3z" fill="#3f8f86"/>`,
+    `<path d="M26 26Q22 6 50 6t24 20z" fill="#fff" stroke="#9aa7b5"/><rect x="26" y="22" width="48" height="7" fill="#243a63"/><circle cx="50" cy="16" r="3" fill="#d9a73a"/>`,
+    `<path d="M30 26V16Q14 14 22 4Q32-4 40 4Q50-6 60 4Q70-4 78 6Q84 16 70 16v10z" fill="#fff" stroke="#c9ccd2"/><path d="M36 18v8M50 16v10M64 18v8" stroke="#c9ccd2"/>`,
+    [[25,30],[33,18],[46,13],[60,14],[72,22],[78,33]].map(([x,y], i) => `<circle cx="${x}" cy="${y}" r="6" fill="${['#e8556b','#fff','#6f8fe0','#f6c343'][i%4]}"/><circle cx="${x}" cy="${y}" r="2" fill="#f2a81d"/>`).join(''),
+    `<path d="M21 36C18-4 82-4 79 36Q64 18 50 18T21 36z" fill="#c8434a"/>${[[34,14],[50,9],[66,14],[27,26],[73,26]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.200" fill="#fff"/>`).join('')}<path d="M76 34l10 14-12-6 2 14-8-18z" fill="#c8434a"/>`,
+    `<path d="M15 66C4-10 96-10 85 66Q78 74 72 70C86 8 14 8 28 70Q22 74 15 66z" fill="#4f7a46" stroke="#365a30" stroke-width="1.500"/>`,
+    `<path d="M24 29Q50 20 76 29" stroke="#5b4630" stroke-width="4" fill="none"/>${[40,60].map(x => `<circle cx="${x}" cy="24" r="8" fill="#bfe3ef" stroke="#8a6a3a" stroke-width="3"/><path d="M${x-4} 22l5-3" stroke="#fff" stroke-width="2"/>`).join('')}`][L.hat];
+  const fan = cards ? [-18, 0, 18].map(d => `<image href="${FACES[faceId].back}" x="41" y="79" width="18" height="26" transform="rotate(${d} 50 112)"/>`).join('') : '';
+  const hand = (x, dir) => `<g fill="${skin}" stroke="${soft}" stroke-width="1"><ellipse cx="${x}" cy="99" rx="8" ry="9"/>
+    ${[0,1,2].map(i => `<rect x="${dir > 0 ? x + 2 : x - 13}" y="${92 + i * 4.800}" width="11" height="4.600" rx="2.300"/>`).join('')}</g>`;
+  const nose = gesture === 'nose', raised = nose || using !== null;
+  const drink = () => nose ? scratch(gestureMs, skin) : consume(item, using, skin, left);
+  return `<svg class="av" viewBox="0 0 100 112" aria-hidden="true">
+    <circle cx="50" cy="54" r="48" fill="#cfe8e4" opacity=".16"/>
+    ${behind}
+    <path d="M15 112C16 80 30 70 50 70S84 80 85 112z" fill="${shirt}"/><path d="M38 72l12 14 12-14-12-3z" fill="#fff6e4"/>
+    <path d="M28 84L22 99M72 84l6 15" stroke="${shade}" stroke-width="12" stroke-linecap="round"/>
+    <rect x="44" y="60" width="12" height="13" fill="${skin}"/><path d="M44 66q6 8 12 0v5h-12z" fill="${soft}" opacity=".35"/>
+    ${[24,76].map(x => `<ellipse cx="${x}" cy="47" rx="5" ry="7" fill="${skin}" stroke="${soft}" stroke-width=".6"/>`).join('')}
+    <path d="M24 40C24 10 76 10 76 40C77 60 62 71 50 71S23 60 24 40z" fill="${skin}" stroke="${soft}" stroke-width=".8"/>
+    ${top ? `<path d="${top}" fill="${hair}" stroke="${line}" stroke-width=".7"/>` : ''}
+    <path d="${['M31 34q6-3 12 0M57 34q6-3 12 0','M30 34q7-4 14 0M56 34q7-4 14 0','M31 34q6-2 12 0M57 34q6-2 12 0','M30 36q6-10 14-3M56 33q8-7 14 3','M31 31l12 5M69 31l-12 5'][L.brows]}" fill="none" stroke="${L.hair === 5 ? '#a8a296' : hair}" stroke-width="${[2.200,4.500,1.200,2,3][L.brows]}" stroke-linecap="round"/>
+    ${gesture === 'wink' ? shut(37) : eye(37)}${eye(63)}
+    ${[30,70].map(x => `<ellipse cx="${x}" cy="56" rx="5.500" ry="3.200" fill="#f0706a" opacity=".3"/>`).join('')}
+    <path d="M51 51l-2 4h2.500" fill="none" stroke="${soft}" stroke-width="1.400" stroke-linecap="round"/>
+    ${beard}${mouth}${mustache}${glasses}${hat}${fan}${!raised ? hand(30, 1) + hand(70, -1) : mirror ? hand(70, -1) + `<g transform="translate(100 0) scale(-1 1)">${drink()}</g>` : hand(30, 1) + drink()}</svg>`;
+}
+// Колоды: все рисунки свои, в духе классических. У каждой колоды своя рубашка.
+const range = n => Array.from({length:n}, (_, i) => i);
+const P = (d, fill, stroke, w, more='') => `<path d="${d}" fill="${fill || 'none'}" ${stroke ? `stroke="${stroke}" stroke-width="${w || 1}"` : ''} stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
+const C = (x, y, r, fill, stroke, w) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill || 'none'}" ${stroke ? `stroke="${stroke}" stroke-width="${w || 1}"` : ''}/>`;
+const R = (x, y, w, h, fill, stroke, sw, rx) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx || 0}" fill="${fill || 'none'}" ${stroke ? `stroke="${stroke}" stroke-width="${sw || 1}"` : ''}/>`;
+const sym = (x, y, size, color, s, flip) => `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="middle" dominant-baseline="central" ${flip ? `transform="rotate(180 ${x} ${y})"` : ''}>${SYM[s]}\uFE0E</text>`;
+const INK = '#2a1c16', SKIN = '#f3cba8', GOLD = '#e8b830';
+
+// ---- общие детали фигур (центр лица в точке x,y; s — масштаб) ----
+function face(x, y, s, o={}){
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    ${P('M-8 -3C-8 -13 8 -13 8 -3C8 6 4 11 0 11S-8 6 -8 -3z', o.skin || SKIN, INK, .7)}
+    ${P('M-5.5 -4.5q2.5 -1.8 4.5 0M1 -4.5q2 -1.8 4.5 0', 0, o.brow || INK, .8)}
+    ${[-3.2, 3.2].map(e => `<ellipse cx="${e}" cy="-2" rx="1.7" ry="1.1" fill="#fff" stroke="${INK}" stroke-width=".5"/>${C(e, -2, .85, o.eye || '#3a2a20')}`).join('')}
+    ${P('M.4 -2L-1 3.4L1.2 3.8', 0, '#a8745a', .7)}
+    ${P('M-2.8 6.2q2.8 -1.4 5.6 0q-2.8 2.4 -5.6 0z', o.lip || '#c0504e', '#8a3a3a', .4)}
+    ${o.blush ? [-5, 5].map(e => C(e, 2.5, 1.8, 'rgba(230,110,100,.35)')).join('') : ''}
+  </g>`;
+}
+const beard = (x, y, s, c, long) => `<g transform="translate(${x} ${y}) scale(${s})">${P(`M-8 -1Q-9 ${long?20:13} 0 ${long?24:15}Q9 ${long?20:13} 8 -1Q5 7 2.5 4.5Q0 3 -2.5 4.5Q-5 7 -8 -1z`, c, INK, .6)}
+  ${P('M-5 5Q0 1.5 5 5', 0, c, 2)}${range(5).map(i => P(`M${-6+i*3} 8q1 4 ${i<2?1:-1} 7`, 0, INK, .35)).join('')}</g>`;
+const crown = (x, y, s, gem) => `<g transform="translate(${x} ${y}) scale(${s})">${P('M-11 0L-13 -13L-6 -7L0 -16L6 -7L13 -13L11 0z', GOLD, INK, .7)}
+  ${R(-11, -1, 22, 4, GOLD, INK, .7)}${[-13, 0, 13].map((e,i) => C(e, i===1?-16:-13, 1.8, gem, INK, .4)).join('')}${[-6,0,6].map(e => C(e, 1, 1.2, e ? '#2f6fb8' : gem)).join('')}</g>`;
+const scepter = (x, y1, y2, gem) => P(`M${x} ${y1}V${y2}`, 0, '#8a6320', 3.2) + P(`M${x} ${y1}V${y2}`, 0, GOLD, 1.6) + C(x, y1, 3.6, GOLD, INK, .6) + C(x, y1, 1.5, gem) + P(`M${x} ${y1-4}v-6M${x-3} ${y1-7}h6`, 0, GOLD, 1.5);
+const rose = (x, y) => P(`M${x} ${y}q-2 9 1 18`, 0, '#3f7a3a', 1.4) + P(`M${x} ${y+9}q-7 -1 -7 -6q6 -1 7 6z`, '#4e9a48') + C(x, y-2, 4.6, '#c81f38', INK, .5) + P(`M${x-2} ${y-3}q2 -3 4 0q-1 4 -3 1`, 0, '#ff9aa6', .8);
+const halberd = (x, y1, y2) => P(`M${x} ${y1}V${y2}`, 0, '#6b4a2a', 2.6) + P(`M${x} ${y1-12}l3 9l-3 6l-3 -6z`, '#d5dae2', INK, .6) + P(`M${x} ${y1}q11 -5 10 8q-4 -5 -10 -2zM${x} ${y1+1}l-8 3l8 3z`, '#c3c9d2', INK, .6);
+
+// ---- 1. Ренессанс: две богатые полуфигуры ----
+function renaissance(r, s){
+  const [a, b, hair] = {H:['#a51f28','#5c7a2e','#c98a3c'], D:['#6b3fa0','#2f4f9e','#8a3a1c'], C:['#1f5c4a','#7a2432','#4a2e1a'], S:['#2c3566','#8a6a22','#2e2018']}[s];
+  const dots = range(18).map(i => C(22 + (i%6)*11 + (Math.floor(i/6)%2)*5, 54 + Math.floor(i/6)*7, 1.3, GOLD)).join('');
+  let g = '';
+  if (r === 'Q') g += P('M34 28Q24 52 30 68L42 66L40 40zM66 28Q76 52 70 68L58 66L60 40z', hair, INK, .6) + P('M33 22Q20 46 24 66M67 22Q80 46 76 66', 0, '#e9eef8', 3);
+  if (r === 'K') g += P('M35 24Q30 44 40 50h20Q70 44 65 24z', hair, INK, .6);
+  g += P('M16 70Q18 48 38 44L50 52L62 44Q82 48 84 70z', a, INK, .8) + dots;
+  g += P('M38 44L50 70L62 44L54 42L50 50L46 42z', b, INK, .7) + P('M50 52V70', 0, GOLD, 2);
+  g += range(4).map(i => C(50, 55 + i*4.5, 1.2, '#fff6d8', INK, .3)).join('');
+  if (r === 'K') g += P('M20 60Q24 46 38 43L44 56L34 70H24zM80 60Q76 46 62 43L56 56L66 70H76z', '#e9e2d2', INK, .6) + range(10).map(i => P(`M${(i<5?26:62)+(i%5)*3} ${52+(i%3)*6}l1 3`, 0, INK, 1)).join('');
+  if (r === 'Q') g += P('M36 45Q50 58 64 45', 0, '#fff', 3) + P('M38 46Q50 62 62 46', 0, GOLD, 1.2) + C(50, 55, 2.6, a, GOLD, 1);
+  if (r === 'J') g += P('M30 46Q40 58 50 52Q60 58 70 46', 0, GOLD, 2.4) + P('M22 58l12 -6l3 8l-13 7zM78 58l-12 -6l-3 8l13 7z', b, INK, .6) + P('M27 56l3 9M73 56l-3 9', 0, GOLD, 1.4);
+  g += R(45.500, 34, 9, 11, SKIN) + face(50, 29, 1.1, {blush: r !== 'K', brow: hair});
+  if (r === 'K') g += beard(50, 31, 1.05, hair) + crown(50, 19, 1, '#c81f38') + scepter(78, 22, 70, '#c81f38');
+  if (r === 'Q') g += P('M40 27Q39 15 50 16T60 27Q56 20 50 21T40 27z', hair, INK, .6) + crown(50, 18, .72, '#2f6fb8') + rose(28, 45) + C(27, 58, 4, SKIN, INK, .5);
+  if (r === 'J') g += P('M40 28Q36 40 42 42L43 30zM60 28Q64 40 58 42L57 30z', hair, INK, .6) + P('M37 23Q34 6 56 9Q72 11 64 23Q50 17 37 23z', b, INK, .7) + P('M60 14Q74 -1 84 12Q74 9 68 18z', '#fff', INK, .6) + P('M39 22Q50 16 63 21', 0, GOLD, 2) + halberd(77, 24, 70);
+  if (r === 'K') g += C(77, 56, 4, SKIN, INK, .5);
+  return g;
+}
+
+// ---- 2. Гравюра: фигура в полный рост на фоне замка ----
+function engraving(r, s){
+  const [a, b] = {H:['#a8262c','#d9c9a0'], D:['#b02a3c','#3f7f86'], C:['#2f9aa8','#8a2630'], S:['#e8dcc0','#8a2630']}[s];
+  let g = R(12, 20, 76, 108, '#f1eadb');
+  g += P('M12 98V74h5v-6h4v6h4V60l6 -10l6 10v38zM70 98V66h4v-6h4v6h4v-6h6v38z', '#cdbfa3', '#8a7a5c', .6) + P('M24 72v5M30 68v4M76 76v6M82 76v6', 0, '#8a7a5c', 1.6);
+  g += R(12, 112, 76, 16, '#b7a883') + range(14).map(i => P(`M${14+i*5.3} 116l-3 10`, 0, '#7a6a48', .6)).join('');
+  g += P('M36 48Q18 70 24 116Q34 108 40 112L44 56zM64 48Q84 74 74 118Q66 108 60 112L56 56z', r === 'Q' ? b : a, INK, .7) + P('M31 68q-5 22 -3 40M70 70q5 20 2 40', 0, INK, .5);
+  if (r === 'Q') {
+    g += P('M42 74Q28 100 27 120Q50 128 73 120Q72 100 58 74z', a, INK, .8) + P('M50 74L42 123Q50 125 58 123z', b, INK, .6) + range(6).map(i => C(50, 82+i*7, 1.2, GOLD)).join('') + P('M32 112q18 7 36 0M36 100q14 5 28 0', 0, GOLD, 1.2);
+    g += P('M40 50h20l-2 25H42z', a, INK, .7) + P('M40 46Q34 36 41 34L45 48zM60 46Q66 36 59 34L55 48z', '#fff', INK, .6) + rose(68, 64) + P('M59 54Q68 64 68 74', 0, a, 5);
+  } else {
+    g += [44, 56].map(x => P(`M${x-4} 84h8l-2 32h-5z`, r === 'J' ? '#4a7a48' : '#8d929c', INK, .7) + P(`M${x-3} 114h6l${x<50?-7:7} 6h${x<50?-2:2}z`, '#4a3020', INK, .6) + P(`M${x} 86v26`, 0, INK, .4)).join('');
+    g += P('M39 50h22l4 38Q50 94 35 88z', r === 'J' ? a : b, INK, .8) + P('M39 70h23', 0, '#6b4a2a', 3) + R(47, 67.500, 6, 5, GOLD, INK, .5) + P('M50 50v18M43 78l14 0M50 72v16', 0, GOLD, 1.4);
+    g += P('M39 52Q30 62 30 74M61 52Q70 62 66 74', 0, r === 'J' ? a : '#8d929c', 5.500) + C(30, 76, 3, SKIN, INK, .5);
+    g += r === 'K' ? scepter(68, 46, 118, a) + P('M30 74L24 112', 0, '#d5dae2', 2.4) + P('M25 80l10 2', 0, GOLD, 2) : halberd(69, 40, 118);
+  }
+  g += R(46.500, 42, 7, 9, SKIN) + face(50, 38, .82);
+  if (r === 'K') g += beard(50, 40, .8, '#8d6a3a', true) + crown(50, 31, .7, a);
+  if (r === 'Q') g += P('M43 38Q40 24 50 26T57 38Q55 30 50 31T43 38z', '#7a4a24', INK, .5) + crown(50, 30, .55, b) + P('M39 46q11 8 22 0', 0, '#fff', 2.500);
+  if (r === 'J') g += beard(50, 39, .55, '#3a2616') + P('M42 33Q42 22 55 24Q64 26 59 33Q50 29 42 33z', a, INK, .6) + P('M56 27q10 -12 16 -2q-8 -2 -13 6z', GOLD, INK, .5);
+  return g;
+}
+
+// ---- 3. Боярская: крупный портрет по пояс ----
+function boyar(r, s){
+  const [a, b, hair] = {H:['#b8332c','#2f6f8f','#8a5a2a'], D:['#2f6a4c','#b8443a','#5a3418'], C:['#a0344a','#c9962e','#4a2c18'], S:['#35456e','#8f2f36','#7d766c']}[s];
+  const pearls = (y, n, x0, dx, lift) => range(n).map(i => C(x0 + i*dx, y + Math.sin(i/(n-1)*Math.PI)*lift, 1.6, '#fffaf0', '#8a7a5a', .4)).join('');
+  let g = P('M6 134Q8 84 32 72L50 82L68 72Q92 84 94 134z', a, INK, .9);
+  g += range(20).map(i => { const x = 16 + (i%5)*16 + (Math.floor(i/5)%2)*8, y = 92 + Math.floor(i/5)*11; return P(`M${x} ${y-4}q4 4 0 8q-4 -4 0 -8z`, GOLD, '#7a5a12', .4) + C(x, y, 1, b); }).join('');
+  g += P('M41 80h18v54H41z', b, INK, .7) + range(5).map(i => P(`M38 ${90+i*10}h24`, 0, GOLD, 1.8) + C(50, 90+i*10, 2.2, '#fff', INK, .4)).join('');
+  g += R(44, 62, 12, 16, SKIN);
+  g += r === 'Q' ? P('M34 44Q28 80 33 104L40 102Q38 76 42 56zM66 44Q72 80 67 104L60 102Q62 76 58 56z', hair, INK, .7) + range(7).map(i => P(`M33 ${62+i*6}l6 4M67 ${62+i*6}l-6 4`, 0, '#3a2210', .8)).join('')
+                 : P('M34 40Q28 60 38 68L42 50zM66 40Q72 60 62 68L58 50z', hair, INK, .6);
+  g += P('M24 76Q50 108 76 76L68 70Q50 90 32 70z', r === 'K' ? '#e8e0cc' : GOLD, INK, .7);
+  g += r === 'K' ? range(9).map(i => P(`M${31+i*4.7} ${80+Math.sin(i/8*Math.PI)*9}l1 4`, 0, INK, 1.4)).join('') : pearls(79, 11, 30, 4, 12);
+  g += face(50, 50, 1.55, {blush: true, brow: hair, eye: r === 'Q' ? '#2f5f86' : '#3a2a20'});
+  if (r === 'K') g += beard(50, 54, 1.5, hair, true) + P('M32 36Q30 6 50 4T68 36z', b, INK, .8) + P('M50 4V34M39 10Q36 22 37 35M61 10Q64 22 63 35', 0, GOLD, 1.6) + R(30, 32, 40, 8, '#6b4628', INK, .7, 4) + range(12).map(i => P(`M${32+i*3.2} 33v5`, 0, '#c9a878', .8)).join('') + C(50, 24, 3.5, '#2f6fb8', GOLD, 1.2) + P('M50 4v-5M47 1h6', 0, GOLD, 1.6) + scepter(82, 58, 134, a);
+  if (r === 'Q') g += P('M26 46Q18 4 50 2T74 46Q68 24 50 30T26 46z', b, INK, .9) + P('M29 40Q25 10 50 8T71 40', 0, GOLD, 2.4) + range(9).map(i => C(30+i*5, 33-Math.sin(i/8*Math.PI)*19, 2, i%2 ? '#fff' : GOLD, INK, .4)).join('') + pearls(37, 9, 36, 3.5, -4) + [34, 66].map(x => C(x, 56, 2, GOLD, INK, .4) + C(x, 61, 2.6, '#fff', INK, .4)).join('');
+  if (r === 'J') g += P('M42 61q8 -4 16 0q-8 -1 -16 0z', hair, hair, 1.4) + P('M33 37Q30 12 52 13Q72 14 67 37Q50 29 33 37z', b, INK, .8) + P('M32 36Q50 27 68 36', 0, '#6b4628', 6) + P('M58 16Q62 -4 78 2Q68 6 66 18Q72 8 80 12Q70 14 66 22z', '#eef2f6', INK, .5) + C(58, 20, 3, a, GOLD, 1) + halberd(84, 58, 134);
+  return g;
+}
+
+// ---- 4. Французская: плоские цветные блоки, зеркально ----
+function french(r, s){
+  const red = '#e2231a', blue = '#1d4fa0', yel = '#ffd21c', k = '#111';
+  const hair = yel;
+  let g = P('M20 70L22 50L36 42H64L78 50L80 70z', red, k, 1);
+  g += P('M36 42L50 70H32L24 50z', blue, k, .9) + P('M64 42L50 70H68L76 50z', yel, k, .9);
+  g += P('M26 52l8 18M31 49l9 21', 0, yel, 2.4) + P('M66 68l8 -18M60 68l9 -22', 0, red, 2.4);
+  g += range(5).map(i => C(29 + i*2.3, 55 + i*3.4, 1.3, '#fff', k, .4)).join('') + P('M38 43L50 56L62 43', 0, k, 1) + P('M40 43L50 53L60 43L55 41L50 46L45 41z', '#fff', k, .8);
+  g += P('M36 24Q26 40 34 46Q40 46 41 38zM64 24Q74 40 66 46Q60 46 59 38z', r === 'K' ? '#fff' : hair, k, .9) + P('M34 30q-3 6 1 10M66 30q3 6 -1 10', 0, k, .6);
+  g += face(50, 30, 1.15, {skin:'#ffe3c4', lip: red});
+  if (r === 'K') g += P('M40 32Q38 50 50 52T60 32Q56 40 50 37T40 32z', '#fff', k, .9) + P('M45 40q-1 6 2 10M50 40v11M55 40q1 6 -2 10M43 36q7 -4 14 0', 0, k, .6) + crown(50, 20, 1.05, red) + P('M20 14L30 60', 0, k, 5) + P('M20 14L30 60', 0, '#cfd6e0', 3) + P('M24 48l11 -2', 0, yel, 3.4) + C(30, 56, 4, '#ffe3c4', k, .7);
+  if (r === 'Q') g += crown(50, 20, .9, blue) + P('M39 20Q34 36 38 44M61 20Q66 36 62 44', 0, hair, 4) + [[74,30],[70,34],[78,34],[72,39],[76,39]].map(([x,y]) => C(x, y, 3.2, red, k, .5)).join('') + C(74, 35, 2.4, yel, k, .5) + P('M74 42L68 62', 0, '#2e7d32', 2) + C(69, 58, 4, '#ffe3c4', k, .7);
+  if (r === 'J') g += P('M36 23Q36 8 52 9T65 23Q50 17 36 23z', red, k, .9) + P('M36 22Q50 16 65 22', 0, yel, 3.5) + P('M58 11q12 -10 20 2q-10 -4 -14 6z', blue, k, .7) + halberd(24, 24, 68) + C(24, 56, 4, '#ffe3c4', k, .7);
+  return g;
+}
+
+// ---- 5. Атласная: гравированные фигуры со штриховкой, зеркально ----
+function satin(r, s){
+  const red = '#d5202c', blue = '#2456b8', yel = '#f6c928', k = '#1a1a22';
+  const main = 'HD'.includes(s) ? red : blue, other = 'HD'.includes(s) ? blue : red;
+  const hatch = (x, y, n) => range(n).map(i => P(`M${x+i*2.4} ${y}l-4 9`, 0, k, .45)).join('');
+  let g = P('M14 70Q16 46 36 42L50 48L64 42Q84 46 86 70z', main, k, .9);
+  g += P('M24 70Q24 50 36 43L48 70zM76 70Q76 50 64 43L52 70z', other, k, .8) + P('M36 43L48 70M64 43L52 70', 0, yel, 3) + P('M36 43L48 70M64 43L52 70', 0, k, .6, 'stroke-dasharray="1.5 2"');
+  g += hatch(22, 52, 6) + hatch(70, 52, 6) + R(46, 48, 8, 22, '#fff', k, .7) + range(3).map(i => C(50, 53 + i*6, 2.4, yel, k, .6) + P(`M${47} ${53+i*6}h6M50 ${50+i*6}v6`, 0, k, .4)).join('');
+  g += P('M34 42Q50 56 66 42L60 40Q50 48 40 40z', yel, k, .8) + range(7).map(i => C(38 + i*4, 44.500 + Math.sin(i/6*Math.PI)*4, 1, '#fff', k, .4)).join('');
+  if (r === 'Q') g += P('M36 20Q22 36 26 66Q34 58 40 46zM64 20Q78 36 74 66Q66 58 60 46z', '#fff', k, .8) + range(5).map(i => P(`M${29+i} ${34+i*6}l7 -2M${71-i} ${34+i*6}l-7 -2`, 0, blue, .8)).join('') + P('M39 22Q34 40 42 44L44 32zM61 22Q66 40 58 44L56 32z', '#6a3a20', k, .6);
+  else g += P('M37 24Q30 38 38 44L43 34zM63 24Q70 38 62 44L57 34z', r === 'K' ? '#b9bcc4' : '#e0a030', k, .7) + P('M35 32q2 4 0 8M65 32q-2 4 0 8', 0, k, .5);
+  g += face(50, 29, 1.15);
+  if (r === 'K') g += beard(50, 31, 1.15, '#c8ccd4', true) + crown(50, 20, 1.1, red) + scepter(20, 24, 70, red) + C(20, 58, 4, SKIN, k, .6) + C(76, 58, 6, yel, k, .8) + P('M70 58h12M76 52v-5M73 49h6', 0, k, .9);
+  if (r === 'Q') g += P('M40 27Q40 15 50 17T60 27Q55 20 50 22T40 27z', '#6a3a20', k, .6) + crown(50, 18, .85, blue) + rose(76, 40) + C(75, 56, 4, SKIN, k, .6);
+  if (r === 'J') g += P('M36 23Q34 7 52 9T66 23Q50 17 36 23z', other, k, .8) + P('M37 22Q50 16 65 22', 0, yel, 3) + P('M39 14Q24 4 20 18Q28 12 36 20z', '#fff', k, .7) + P('M24 17l8 2M27 13l7 4', 0, k, .5) + halberd(80, 24, 70) + C(80, 56, 4, SKIN, k, .6);
+  return g;
+}
+
+// ---- рубашки ----
+const svgUrl = body => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" width="100" height="140">${body}</svg>`);
+const rosette = (x, y, n, rx, ry, stroke, w) => range(n).map(i => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${stroke}" stroke-width="${w}" transform="rotate(${i*180/n} ${x} ${y})"/>`).join('');
+function backRenaissance(){
+  const g = '#d9b45a';
+  return svgUrl(R(0,0,100,140,'#fff',0,0,8) + R(5,5,90,130,'#5a1420',g,1.5,5) + R(11,11,78,118,0,g,1,3)
+    + range(40).map(i => { const x = 20 + (i%5)*15, y = 21 + Math.floor(i/5)*14; return P(`M${x} ${y-5}q5 5 0 10q-5 -5 0 -10z`, 0, '#9c4a3a', .9); }).join('')
+    + C(50,70,27,'#3d0d16',g,2) + rosette(50,70,8,8,24,g,.9) + C(50,70,10,'#5a1420',g,1.5) + crown(50,75,.55,'#c81f38')
+    + [[14,14],[86,14],[14,126],[86,126]].map(([x,y]) => rosette(x,y,4,3,9,g,.8)).join(''));
+}
+function backEngraving(){
+  const c = '#8a6a22';
+  return svgUrl(R(0,0,100,140,'#e8c860',0,0,8) + R(6,6,88,128,'#f3ead2',c,1,3)
+    + range(17).map(i => P(`M${6+i*11-70} 6l128 128M${6+i*11} 6l-128 128`, 0, '#c9b47a', .7, 'transform=""')).join('')
+    + R(0,0,6,140,'#e8c860') + R(94,0,6,140,'#e8c860') + R(0,0,100,6,'#e8c860') + R(0,134,100,6,'#e8c860') + R(6,6,88,128,0,c,1.2)
+    + P('M50 30L78 70L50 110L22 70z', '#f3ead2', c, 1.6) + P('M50 40L70 70L50 100L30 70z', 0, c, .8)
+    + P('M38 84V64h4v-6h4v6h2V50l2 -4l2 4v14h2v-6h4v6h4v20z', '#8a2630', INK, .7) + P('M47 84v-8q3 -5 6 0v8z', '#f3ead2') + P('M50 46v-8l9 3l-9 3', '#8a2630', INK, .6));
+}
+function backBoyar(){
+  const g = '#d8b25a';
+  return svgUrl(R(0,0,100,140,'#4a3618',0,0,8) + R(5,5,90,130,'#8f9a86',g,1.5,4) + R(14,14,72,112,'#2b2820',g,2,2)
+    + range(22).map(i => C(9.500, 12+i*5.500, 2, g) + C(90.500, 12+i*5.500, 2, g)).join('') + range(13).map(i => C(14+i*6, 9.500, 2, g) + C(14+i*6, 130.500, 2, g)).join('')
+    + rosette(50,70,12,9,42,g,.8) + C(50,70,20,'#2b2820',g,2) + rosette(50,70,6,6,18,'#c8553a',1.4) + C(50,70,6,g,'#8a2a1a',1.5)
+    + [[24,26,45],[76,26,135],[24,114,-45],[76,114,-135]].map(([x,y,a]) => `<g transform="translate(${x} ${y}) rotate(${a})">${P('M0 0q10 -9 20 0q-10 9 -20 0zM0 0q-2 -12 8 -13q2 8 -8 13zM0 0q-2 12 8 13q2 -8 -8 -13z', 0, g, 1)}</g>`).join(''));
+}
+function backFrench(){
+  return svgUrl(R(0,0,100,140,'#fff',0,0,8) + R(6,6,88,128,'#1f6fc0',0,0,5)
+    + range(15).map(j => range(10).map(i => P(`M${13+i*8.2} ${10+j*8.6}l3.5 3.5l-3.5 3.5l-3.5 -3.5z`, '#9fd0ff')).join('')).join('')
+    + R(11,11,78,118,0,'#fff',2,4) + `<ellipse cx="50" cy="70" rx="24" ry="32" fill="#1f6fc0" stroke="#fff" stroke-width="3"/>` + rosette(50,70,6,7,26,'#fff',1.1) + C(50,70,7,'#fff'));
+}
+function backSatin(){
+  const c = '#c8141f';
+  const wave = y => P(`M14 ${y}q6 -9 12 0t12 0t12 0t12 0t12 0t12 0`, 0, c, 2.6) + range(6).map(i => C(20+i*12, y+5, 1.8, c)).join('');
+  return svgUrl(R(0,0,100,140,'#fff',0,0,8) + R(7,7,86,126,0,c,2.5,4) + R(11,11,78,118,0,c,.8,3)
+    + [22,38,98,114].map(wave).join('') + P('M50 46L76 70L50 94L24 70z', c) + P('M50 54L68 70L50 86L32 70z', 0, '#fff', 1.5) + rosette(50,70,4,3,11,'#fff',1.2));
+}
+
+const FACES = [
+  {name:'Атласная', draw:satin, back:backSatin(), paper:'#fff', edge:'#c9c9c9', red:'#d5202c', black:'#15151c', mirror:true},
+  {name:'Боярская', draw:boyar, back:backBoyar(), paper:'#f4e7c8', edge:'#a8864a', red:'#a5261f', black:'#241c14'},
+  {name:'Французская', draw:french, back:backFrench(), paper:'#eee2e3', edge:'#222', red:'#e2231a', black:'#111', mirror:true},
+  {name:'Ренессанс', draw:renaissance, back:backRenaissance(), paper:'#e2e8e0', edge:'#bbb', red:'#c0121f', black:'#161616', mirror:true},
+  {name:'Гравюра', draw:engraving, back:backEngraving(), paper:'#fdfbf4', edge:'#e3bf52', red:'#b4202a', black:'#1c1712'}
+];
+const PIPS = {6:[[0,0],[1,0],[0,2],[1,2],[0,4],[1,4]], 7:[[0,0],[1,0],[.5,1],[0,2],[1,2],[0,4],[1,4]],
+  8:[[0,0],[1,0],[.5,1],[0,2],[1,2],[.5,3],[0,4],[1,4]], 9:[[0,0],[1,0],[0,1.33],[1,1.33],[.5,2],[0,2.67],[1,2.67],[0,4],[1,4]],
+  T:[[0,0],[1,0],[.5,.67],[0,1.33],[1,1.33],[0,2.67],[1,2.67],[.5,3.33],[0,4],[1,4]]};
+
+function ace(s, id, color){
+  const big = (size) => sym(50, 70, size, color, s);
+  const name = FACES[id].name;
+  if (name === 'Атласная') return [30, 110].map(y => P(`M24 ${y}q6.5 -10 13 0t13 0t13 0t13 0`, 0, color, 3) + range(4).map(i => C(30+i*13.3, y+(y<70?8:-8), 2, color)).join('')).join('') + big(46);
+  if (name === 'Боярская') return C(50,72,27,'#e9d49a','#8a6320',2.5) + C(50,72,22,'#f7ecd0','#8a6320',1) + [-1,1].map(d => P(`M${50+d*8} 112q${d*38} -18 ${d*22} -66`, 0, '#4f6a34', 2.2) + range(7).map(i => P(`M${50+d*(16+Math.sin(i/6*3)*12)} ${106-i*9}q${d*10} -1 ${d*11} -8q${-d*9} 0 ${-d*11} 8z`, '#5f7f3c')).join('')).join('')
+    + P('M50 44q-14 -12 -26 -6q10 0 14 8q4 -6 12 4q8 -10 12 -4q4 -8 14 -8q-12 -6 -26 6z', '#8a6a42', INK, .7) + C(50,34,5,'#8a6a42',INK,.7) + P('M50 100l-8 20l8 -5l8 5z', '#a5261f', INK, .6) + sym(50,73,32,color,s);
+  if (name === 'Французская') return C(50,70,33,0,'#1d4fa0',2) + C(50,70,29,0,'#e2231a',1) + range(16).map(i => C(50+31*Math.cos(i*Math.PI/8), 70+31*Math.sin(i*Math.PI/8), 2, '#ffd21c', '#111', .5)).join('') + big(44) + P('M28 112q22 -12 44 0l-4 8q-18 -9 -36 0z', '#fff', '#111', .9);
+  if (name === 'Ренессанс') return rosette(50,70,9,12,38,'#c9a246',.8) + C(50,70,22,'#fffdf8','#c9a246',2) + big(36) + crown(50,36,.9,color);
+  return [0,1].map(i => R(20+i*4, 26+i*4, 60-i*8, 88-i*8, 0, '#c9a246', 1)).join('') + P('M32 110q18 -16 36 0', 0, '#5f7f3c', 2) + big(48);
+}
+
+function cardFace(c, id){
+  const f = FACES[id], [r, s] = c, color = 'HD'.includes(s) ? f.red : f.black;
+  const corner = () => `<g><text x="19" y="34" font-size="${r === 'T' ? 32 : 36}" letter-spacing="${r === 'T' ? -3 : 0}" font-weight="700" font-family="${id === 1 || id === 4 ? 'Georgia,serif' : 'system-ui,sans-serif'}" fill="${color}" stroke="${f.paper}" stroke-width="4" paint-order="stroke" text-anchor="middle">${FACE[r] || r}</text>${sym(19, 52, 29, color, s)}</g>`;
+  let mid;
+  if (PIPS[r]) mid = PIPS[r].map(([x, y]) => sym(49 + x*34, 20 + y*25, r === '6' || r === '7' ? 24 : 22, color, s, y > 2)).join('');
+  else if (r === 'A') mid = `<g transform="translate(62 76) scale(.8) translate(-50 -70)">${ace(s, id, color)}</g>`;
+  else if (f.mirror) {
+    const half = f.draw(r, s);
+    mid = `<g>${half}</g><g transform="rotate(180 50 70)">${half}</g>` + P(f.name === 'Ренессанс' ? 'M16 70H84' : 'M18 74L82 66', 0, f.name === 'Атласная' ? '#f6c928' : GOLD, 2.6);
+    mid = `<g transform="translate(64 71) scale(.8) translate(-50 -70)">${mid}</g>`;
+  } else mid = `<g transform="translate(64 134) scale(${id === 4 ? .84 : .8} ${id === 4 ? .95 : .88}) translate(-50 -134)">${f.draw(r, s)}${id === 4 ? R(12, 20, 76, 108, 0, '#8a7a5c', .8) : ''}</g>`;
+  const frame = id === 4 ? R(3, 3, 94, 134, 0, '#e8c860', 5, 6) : id === 1 ? R(4, 4, 92, 132, 0, '#c9a866', .8, 6) : '';
+  return `<svg class="face" viewBox="0 0 100 140" aria-label="${FACE[r] || r} ${SUIT[s]}">${R(.7, .7, 98.600, 138.600, f.paper, f.edge, 1.4, 8)}${frame}${mid}${corner()}</svg>`;
+}
+let faceId = 0;
+try { const v = localStorage.getItem('kozelDeck'); if (v !== null && FACES[+v]) faceId = +v; } catch {}
+function setFace(i){
+  faceId = FACES[i] ? i : 0;
+  document.documentElement.style.setProperty('--back', `url("${FACES[faceId].back}")`);
+  try { localStorage.setItem('kozelDeck', faceId); } catch {}
+}
+setFace(faceId);
+const faceBody = c => cardFace(c, faceId);
+const facePicker = () => `<p>Колода: ${FACES[faceId].name}</p><div class="row">${FACES.map((f, i) => `<button class="pick skin ${i === faceId ? 'sel' : ''}" data-face="${i}" aria-label="${f.name}">${cardFace('KH', i)}</button>`).join('')}</div>
+  <div class="preview">${['KS', 'QH', 'JD', 'AC'].map(c => cardFace(c, faceId)).join('')}<img src="${FACES[faceId].back}" alt="Рубашка"></div>`;
+let me = null, S = null, es = null;
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const store = {
+  get(k){ try { return JSON.parse(sessionStorage.getItem(k) || localStorage.getItem(k)); } catch { return null; } },
+  set(k,v){ try { sessionStorage.setItem(k, JSON.stringify(v)); localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k){ try { sessionStorage.removeItem(k); localStorage.removeItem(k); } catch {} }
+};
+
+function error(t){ const e = document.getElementById('err'); e.textContent = t; e.style.display = 'block'; clearTimeout(e.t); e.t = setTimeout(() => e.style.display = 'none', 2500); }
+async function post(url, body){
+  try {
+    const r = await fetch(url, {method:'POST', body: JSON.stringify(body)});
+    const d = await r.json();
+    if (!r.ok) { error(d.error); return null; }
+    return d;
+  } catch { error('Нет связи с сервером'); return null; }
+}
+const act = (type, extra) => post('/api/act', {...me, type, ...extra});
+
+let privateRoom = false;
+// список открытых комнат поверх экрана, обновляется сам
+function findRooms(join){
+  const box = document.createElement('div');
+  box.id = 'rooms';
+  box.innerHTML = '<div class="panel" role="dialog" aria-label="Открытые комнаты"><h1>Открытые комнаты</h1><div class="list"><p>Ищу…</p></div><button class="alt">Закрыть</button></div>';
+  document.body.append(box);
+  let timer = null, shown = '';
+  const close = () => { clearTimeout(timer); box.remove(); };
+  box.querySelector('button').onclick = close;
+  const refresh = async () => {
+    const d = await post('/api/list', {});
+    if (!box.isConnected) return;
+    const text = d && JSON.stringify(d.rooms);
+    if (d && text !== shown) {
+      shown = text;
+      box.querySelector('.list').innerHTML = d.rooms.map(r => `<div class="found"><div><b>${esc(r.host)}</b><small>Комната ${esc(r.room)} · игроков ${r.players} из 4${r.cheat ? ' · нечистая игра' : ''}</small></div>
+        ${r.open ? `<button data-room="${esc(r.room)}">Войти</button>` : `<span>${r.playing ? 'Идёт игра' : 'Мест нет'}</span>`}</div>`).join('')
+        || '<p>Пока нет ни одной открытой комнаты. Создайте свою.</p>';
+      box.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { close(); join(b.dataset.room); });
+    }
+    timer = setTimeout(refresh, 3000);
+  };
+  refresh();
+}
+
+function home(){
+  document.body.classList.remove('playing');
+  const code = new URLSearchParams(location.search).get('room') || '';
+  app.innerHTML = setupHtml(logoSvg('arcHome'), `<div class="panel" id="ctor"></div>`,
+    `${nameField()}
+    ${code ? '' : `<button id="create">Создать комнату</button>
+    <label class="private"><input type="checkbox" id="private" ${privateRoom ? 'checked' : ''}> Приватная: не видна в списке</label>`}
+    <button id="find">Найти комнату</button>
+    <input id="code" inputmode="numeric" placeholder="Код комнаты" value="${esc(code)}">
+    <button class="alt" id="join">Войти в комнату</button>`);
+  const enter = async url => {
+    const d = await post(url, {name: document.getElementById('name').value, private: privateRoom, room: document.getElementById('code').value.trim(), look: myLook, item: -1});
+    if (d) { me = d; store.set('kozel', me); connect(); }
+  };
+  bindCtor(document.getElementById('ctor'), myLook, () => fit());
+  bindName();
+  fit();
+  if (!code) {
+    document.getElementById('create').onclick = () => enter('/api/create');
+    document.getElementById('private').onchange = e => privateRoom = e.target.checked;
+  }
+  document.getElementById('find').onclick = () => findRooms(room => { document.getElementById('code').value = room; enter('/api/join'); });
+  document.getElementById('join').onclick = () => enter('/api/join');
+}
+function leave(){ if (S && S.phase === 'lobby') act('leave'); store.del('kozel'); if (es) es.close(); me = S = null; history.replaceState(null, '', '/'); home(); }
+function connect(){
+  es = new EventSource(`/events?room=${me.room}&token=${me.token}`);
+  es.onmessage = e => { S = JSON.parse(e.data); render(); };
+  es.onerror = () => { if (es.readyState === 2) leave(); else error('Переподключение…'); };
+}
+
+function card(c, o = {}){
+  const tag = o.button ? 'button' : 'div';
+  const cls = ['card', 'HD'.includes(c[1]) ? 'red' : '', S.trump && (c[0] === 'J' || c[1] === S.trump) ? 'trump' : '', o.cls || ''].join(' ');
+  return `<${tag} class="${cls}" ${o.button ? `data-card="${c}"` : ''} ${o.disabled ? 'disabled' : ''}>${faceBody(c)}</${tag}>`;
+}
+
+// реплика игрока: серая, после решения спора зелёная у победителя и красная у проигравших
+function bubble(s, area){
+  // сообщение игрока перекрывает игровую реплику, пока висит
+  if (S.seats[s].chat) return `<div class="say say-${area} chat">${esc(S.seats[s].chat)}</div>`;
+  if (!S.talk) return '';
+  const say = (text, cls = '') => `<div class="say say-${area} ${cls}">${text}</div>`;
+  const waiting = S.phase === 'choose' || (S.phase === 'bid' && S.bids[S.chooser] === null);
+  if (s === S.dealer && S.bids[s] === null) return waiting ? say(S.ask, 'ask') : '';
+  // заказ раздачи висит, пока заказавший не похвалился
+  if (S.bids[s] === null) return s === S.chooser && S.phase === 'bid' && S.choice ? say(S.choice) : '';
+  const d = S.dispute, row = d && d.rows.find(x => x.seat === s);
+  const decided = S.phase !== 'bid' && S.phase !== 'dispute' && S.phase !== 'choose';
+  const lines = [S.says[s]];
+  if (row) {
+    lines.push(row.say);
+    if (row.low !== null && (decided || d.stage > 1)) lines.push(row.low === '' ? 'Одни вальты' : 'Молодая ' + (FACE[row.low] || row.low));
+  }
+  if (decided && S.trump && s === S.caller) lines.push('Козырь ' + SYM[S.trump]);
+  const state = !decided ? '' : s === S.caller ? 'won' : row ? 'lost' : '';
+  return `<div class="say say-${area} ${state}">${lines.join(area === 'me' ? ' · ' : '<br>')}</div>`;
+}
+
+function who(s, area){
+  const p = S.seats[s];
+  const role = [s === S.dealer ? 'сдаёт' : '', s === S.caller && S.trump ? 'хвалил' : ''].filter(Boolean).join(', ');
+  return `<div class="who t${s % 2} ${S.turn === s ? 'turn' : ''}" style="grid-area:${area}">${avatar(p.look, s % 2, p.gesture, area !== 'me' && S.counts[s] > 0, s, S.cheat ? p.using : null, p.item, area !== 'me', p.gestureMs, p.left)}
+    <b>${esc(p.name)}${p.online ? '' : ' ⚠️'}${area === 'me' ? '' : ' · ' + S.counts[s]}</b>
+    <small>${role}</small>${goatBadge(p.goats)}${bubble(s, area)}</div>`;
+}
+
+function lobby(){
+  const link = `${location.origin}/?room=${S.code}`;
+  const seat = i => S.seats[i]
+    ? `<button class="alt seat t${i % 2}">${esc(S.seats[i].name)}${i === S.you ? ' (вы)' : ''}</button>`
+    : `<button class="alt seat t${i % 2}" data-seat="${i}">Свободно — сесть</button>`;
+  app.innerHTML = setupHtml(logoSvg('arcLobby'), `<div class="panel row head"><h1>Комната ${S.code}${S.private ? ' 🔒' : ''}</h1><button id="copy">Ссылка для друзей</button></div>
+    <div class="panel" id="ctor"></div>`, `<div class="panel">${facePicker()}</div>
+    <div class="panel">${tablePicker()}</div>
+    <div class="panel"><p>Одного цвета — одна команда</p><div class="row">${seat(0)}${seat(1)}${seat(2)}${seat(3)}</div></div>
+    ${S.host ? `<div class="panel row">
+      <label><input type="checkbox" id="strict" style="width:auto;margin:0" ${S.strict ? 'checked' : ''}> Обязательно ходить в масть</label>
+      <label><input type="checkbox" id="cheat" style="width:auto;margin:0" ${S.cheat ? 'checked' : ''}> Нечистая игра (знаки и «спалить»)</label>
+      <button id="bot" class="alt">Добавить бота</button>
+      <button id="start">Начать: команды как сидим</button>
+      <button id="aces">Начать: команды по тузам</button></div>`
+    : `<div class="panel">Ждём, пока создатель начнёт игру.<br>${S.strict ? 'В масть ходить обязательно' : 'Ходить можно любой картой'}${S.cheat ? '<br>Нечистая игра включена' : ''}</div>`}
+    <button class="alt" id="leave">Выйти</button>`);
+  const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
+  on('copy', () => navigator.clipboard ? navigator.clipboard.writeText(link).then(() => error('Ссылка скопирована')) : prompt('Ссылка', link));
+  on('bot', () => act('bot'));
+  on('start', () => act('start'));
+  on('aces', () => act('start', {byAces: true}));
+  on('leave', leave);
+  bindCtor(document.getElementById('ctor'), S.seats[S.you].look, look => act('look', {look}));
+  app.querySelectorAll('[data-table]').forEach(b => b.onclick = () => { setTable(+b.dataset.table); render(); });
+  app.querySelectorAll('[data-face]').forEach(b => b.onclick = () => { setFace(+b.dataset.face); render(); });
+  const ch = document.getElementById('cheat');
+  if (ch) ch.onchange = () => act('cheat', {value: ch.checked});
+  fit();
+  const st = document.getElementById('strict');
+  if (st) st.onchange = () => act('strict', {value: st.checked});
+  app.querySelectorAll('[data-seat]').forEach(b => b.onclick = () => act('seat', {seat: +b.dataset.seat}));
+}
+
+function panel(){
+  const mine = S.turn === S.you, name = s => esc(S.seats[s].name);
+  if (S.phase === 'choose') return mine
+    ? `<p>${esc(S.seats[S.dealer].name)}: «${S.ask}»</p><div class="row deals">${[['9','По 9'],['1','По 1'],['2','По 2'],['3','По 3'],['updown','Верх-низ'],['middle','Середина'],['trick','На взятку']].map(([m,l]) => `<button data-deal="${m}">${l}</button>`).join('')}</div>`
+    : `Раздачу выбирает ${name(S.turn)}`;
+  if (S.phase === 'bid') return mine
+    ? `<p>Сколько козырей хвалите? (у вас до ${S.max})</p><div class="row"><button class="alt" data-bid="0">Пас</button>${Array.from({length: S.max}, (_, i) => i + 1).map(n => `<button data-bid="${n}">${n}</button>`).join('')}</div>`
+    : `Говорит ${name(S.turn)}`;
+  if (S.phase === 'trump') return mine
+    ? `<p>Назовите козырь</p><div class="row">${S.options.map(s => `<button data-trump="${s}">${SYM[s]} ${SUIT[s]}</button>`).join('')}</div>`
+    : `Козырь называет ${name(S.turn)}`;
+  if (S.phase === 'play') return mine ? '<b>Ваш ход</b>' : `Ходит ${name(S.turn)}`;
+  if (S.phase === 'dispute') return '<b>Идёт спор…</b>';
+  if (S.phase === 'trickEnd') return `Взятку берёт ${name(S.winner)}`;
+  const a = S.you % 2, r = S.result;
+  const lines = [a, 1 - a].map(t => `<p class="t${t}">${t === a ? 'Мы' : 'Они'}: ${r.points[t]} очков, +${r.add[t]} б.${r.fines[t] ? ` (из них ${r.fines[t]} за спаленные знаки)` : ''} (всего ${S.penalty[t]})</p>`).join('');
+  const note = r.eggs ? `<p><b>🥚 Яйца! 60 на 60. Следующая игра ×${S.mult}</b></p>` : r.mult > 1 ? `<p>Очки за игру умножены на ${r.mult}</p>` : '';
+  if (S.phase === 'handEnd') return `${note}${lines}<button data-next="nextHand">Следующая раздача</button>`;
+  return '<b>Игра окончена</b>';
+}
+
+// ---------- козлы ----------
+// Свой козёл: анфас, блеет, в одном копыте кружка пива, в другом веер карт. Поле 200×210.
+const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// пряди шерсти внутри эллипса: растут вниз и в стороны
+function fur(cx, cy, rx, ry, n, len, colors, seed){
+  const r = rnd(seed), out = colors.map(() => '');
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()), x = cx + Math.cos(a) * d * rx, y = cy + Math.sin(a) * d * ry;
+    const bend = (x - cx) / rx * len * .5;
+    out[i % colors.length] += `M${x.toFixed(1)} ${y.toFixed(1)}q${(bend * .2).toFixed(1)} ${(len * .6).toFixed(1)} ${bend.toFixed(1)} ${(len * (.7 + r() * .6)).toFixed(1)}`;
+  }
+  return out.map((d, i) => `<path d="${d}" fill="none" stroke="${colors[i]}" stroke-width="1.100" stroke-linecap="round"/>`).join('');
+}
+let goatArtCache = null;
+function goatBody(){
+  if (goatArtCache) return goatArtCache;
+  const ink = '#2e1d10';
+  const horn = m => `<g transform="${m}"><path d="M84 52C76 20 52 4 30 12C12 20 8 44 20 58C24 62 30 58 28 52C22 40 26 28 38 26C56 24 66 42 72 62z" fill="#c8a870" stroke="${ink}" stroke-width="2"/>
+    <path d="M78 36l-12 9M71 24l-10 12M60 15l-6 14M48 10l-2 16M36 11l3 15M24 18l8 11M16 29l11 6M13 42l12 1M17 53l10-4" stroke="#7a5a30" stroke-width="2.200" stroke-linecap="round" fill="none"/>
+    <path d="M80 44C70 22 52 11 34 16" fill="none" stroke="#f0dcae" stroke-width="2" stroke-linecap="round"/></g>`;
+  const ear = m => `<g transform="${m}"><path d="M72 66Q48 56 30 70Q48 84 74 80z" fill="#b08a62" stroke="${ink}" stroke-width="2"/><path d="M68 69Q52 64 40 71Q54 78 68 76z" fill="#d99a8a"/>${fur(54, 68, 18, 7, 22, 6, ['#7a5636','#e8d2b0'], 7)}</g>`;
+  const hoof = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M-12-8Q-14 8-8 14L-1 12V-9z" fill="#3b2a1e" stroke="${ink}" stroke-width="1.500"/><path d="M12-8Q14 8 8 14L1 12V-9z" fill="#4a3526" stroke="${ink}" stroke-width="1.500"/><path d="M-9-4v12M9-4v12" stroke="#8a6c52" stroke-width="1.400"/></g>`;
+  const leg = d => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="27" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#a87f56" stroke-width="23" stroke-linecap="round"/>`;
+  const cards = [-28, -6, 16].map((a, i) => `<g transform="rotate(${a} 40 176)"><rect x="24" y="118" width="32" height="46" rx="4" fill="#fffaf0" stroke="${ink}" stroke-width="1.500"/><text x="31" y="132" font-size="13" font-weight="700" fill="${i === 1 ? '#b3202a' : '#1c140c'}">В</text><text x="40" y="152" font-size="18" text-anchor="middle" fill="${i === 1 ? '#b3202a' : '#1c140c'}">${['♣','♥','♠'][i]}</text></g>`).join('');
+  const mug = `<g><path d="M178 134q22 0 20 20t-24 20" fill="none" stroke="${ink}" stroke-width="9"/><path d="M178 134q22 0 20 20t-24 20" fill="none" stroke="#e8f4fa" stroke-width="5"/>
+    <rect x="132" y="120" width="48" height="66" rx="6" fill="#e99a16" stroke="${ink}" stroke-width="2.500"/><rect x="136" y="126" width="40" height="55" rx="4" fill="#f6b52c"/>
+    ${[143,156,169].map(x => `<rect x="${x-4}" y="132" width="8" height="44" rx="4" fill="#ffd15c" stroke="#c97f0c"/>`).join('')}
+    ${[[139,170],[150,150],[163,166],[172,142],[158,132]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.600" fill="#fff3c8"/>`).join('')}
+    <path d="M129 124q-6-14 8-16q2-12 16-8q10-10 20 0q14-2 10 12q8 8-4 14q-6 2-8-4q-6 8-13 1q-6 6-11 0v14q-4 7-8 0v-12q-10 1-10-1z" fill="#fffdf4" stroke="${ink}" stroke-width="2"/>
+    ${[[142,110],[155,106],[168,112],[149,117],[163,119]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="#e3dcc8"/>`).join('')}</g>`;
+  goatArtCache = `
+    <path d="M40 210C40 160 56 118 100 112S160 160 160 210z" fill="#9a724c" stroke="${ink}" stroke-width="2"/>
+    ${fur(100, 165, 54, 44, 260, 13, ['#6b4a2c','#c9a57a','#4e341f'], 11)}
+    <path d="M76 126Q100 196 124 126z" fill="#efe1c6"/>${fur(100, 144, 20, 26, 90, 12, ['#cdb48c','#fff7e6'], 23)}
+    ${horn('')}${horn('matrix(-1 0 0 1 200 0)')}${ear('')}${ear('matrix(-1 0 0 1 200 0)')}
+    <path d="M66 62C66 34 134 34 134 62C136 88 124 104 120 124Q114 140 100 140T80 124C76 104 64 88 66 62z" fill="#b58c60" stroke="${ink}" stroke-width="2.200"/>
+    ${fur(100, 66, 31, 26, 130, 8, ['#7a5636','#d9b98c'], 31)}
+    <path d="M94 46Q100 92 92 114h16Q100 92 106 46z" fill="#f2e4c8"/>${fur(100, 84, 8, 30, 35, 7, ['#cdb48c','#fff7e6'], 41)}
+    ${fur(100, 46, 17, 9, 45, 12, ['#4e341f','#efe1c6'], 53)}
+    ${[81, 119].map(x => `<ellipse cx="${x}" cy="72" rx="10.500" ry="8.500" fill="#f4c441" stroke="${ink}" stroke-width="2"/><rect x="${x-6.500}" y="69.500" width="13" height="5" rx="2.500" fill="#160f06"/><circle cx="${x-3}" cy="69" r="1.800" fill="#fff"/><path d="M${x-13} 66q13-10 26 0" fill="none" stroke="#5a3a20" stroke-width="3.500" stroke-linecap="round"/>`).join('')}
+    <path d="M81 106Q100 92 119 106Q122 124 100 126T81 106z" fill="#e6cdbb" stroke="${ink}" stroke-width="1.600"/>
+    <path d="M89 106q6 0 7 7M111 106q-6 0-7 7M100 113v8" fill="none" stroke="#5a382a" stroke-width="2.800" stroke-linecap="round"/>
+    <g class="maw"><path d="M86 124Q100 118 114 124Q112 144 100 145T86 124z" fill="#5a1a22" stroke="${ink}" stroke-width="2"/><path d="M92 138q8-8 16 0q-8 7-16 0z" fill="#d8606e"/><path d="M90 123h20v5q-5 2-10 0q-5 2-10 0z" fill="#fff6dc"/></g>
+    ${[[0,0],[-8,-4],[8,-4],[-4,6],[4,6]].map(([dx,dy]) => `<path d="M${100+dx} ${145+dy}q${dx*.6 - 4} 16 ${dx*.9} ${30+dy}q${2-dx*.2} -16 ${7-dx*.4} -30z" fill="#f4ead6" stroke="#7a6248" stroke-width="1"/>`).join('')}
+    ${leg('M58 196Q28 196 36 166')}${fur(40, 184, 17, 14, 45, 8, ['#6b4a2c','#d9b98c'], 61)}${cards}${hoof(40, 170, -8)}
+    ${mug}${leg('M142 204Q184 200 186 172')}${fur(170, 194, 19, 11, 45, 8, ['#6b4a2c','#d9b98c'], 71)}${hoof(180, 164, -62)}`;
+  return goatArtCache;
+}
+const goatSvg = (cls = '') => `<svg class="goat ${cls}" viewBox="0 0 200 210" aria-hidden="true">${goatBody()}</svg>`;
+const goatHead = () => `<svg class="goat" viewBox="28 4 144 144" aria-hidden="true">${goatBody()}</svg>`;
+
+let audio = null;
+addEventListener('pointerdown', () => { try { audio = audio || new AudioContext(); if (audio.state === 'suspended') audio.resume(); } catch {} });
+// долгое «бе-е-е» собирается синтезатором: пила с дрожанием голоса
+function bleat(delay, pitch){
+  if (!audio) return;
+  const t = audio.currentTime + delay, len = 1.9;
+  const osc = audio.createOscillator(), band = audio.createBiquadFilter(), shake = audio.createGain(), out = audio.createGain();
+  const lfo = audio.createOscillator(), depth = audio.createGain(), trem = audio.createGain();
+  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(pitch * 1.08, t); osc.frequency.linearRampToValueAtTime(pitch * .86, t + len);
+  band.type = 'bandpass'; band.frequency.value = 1100; band.Q.value = 1.4;
+  lfo.frequency.value = 9; depth.gain.value = pitch * .06; lfo.connect(depth).connect(osc.frequency);
+  trem.gain.value = .45; lfo.connect(trem).connect(shake.gain); shake.gain.value = .55;
+  out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(.35, t + .12); out.gain.setValueAtTime(.35, t + len - .4); out.gain.linearRampToValueAtTime(0, t + len);
+  osc.connect(band).connect(shake).connect(out).connect(audio.destination);
+  osc.start(t); lfo.start(t); osc.stop(t + len); lfo.stop(t + len);
+}
+let bleated = false;
+// сколько раз проигравшие уже были козлами: столько козлов и блеет (не больше трёх)
+function goatCount(){
+  const top = Math.max(...S.penalty);
+  return Math.min(3, Math.max(1, ...S.seats.map((p, s) => (S.penalty[s % 2] === top ? p.goats : 0))));
+}
+function goatScreen(){
+  const a = S.you % 2, draw = S.penalty[0] === S.penalty[1];
+  const losers = draw ? [0, 1] : [S.penalty[0] > S.penalty[1] ? 0 : 1];
+  const names = losers.map(t => `${esc(S.seats[t].name)} и ${esc(S.seats[t + 2].name)}`).join(', ');
+  const count = goatCount();
+  return `<div class="finale n${count}">
+    <p class="verdict">${draw ? 'Козлы обе команды' : (losers[0] === a ? 'Вы проиграли' : 'Вы победили') + '!<br>Козлы: ' + names}</p>
+    <div class="goats">${Array.from({length:count}, (_, i) => goatSvg(i % 2 ? 'second' : '')).join('')}</div>
+    <div class="bee">Бееееееее!</div>
+    <p class="final-score">Счёт: ${S.penalty[a]} : ${S.penalty[1 - a]}</p>
+    <button data-next="newMatch">Повторить?</button></div>`;
+}
+const goatBadge = n => n ? `<span class="badge" aria-label="Проигрышей: ${n}">${goatHead().repeat(Math.min(n, 3))}${n > 3 ? '×' + n : ''}</span>` : '';
+
+// ---------- логотип и столы ----------
+const GAME_NAME = 'Сиверский (правильный) козёл';
+const logoSvg = id => `<svg xmlns="http://www.w3.org/2000/svg" class="logo" viewBox="0 0 300 300" width="300" height="300" role="img" aria-label="${GAME_NAME}">
+  <circle cx="150" cy="150" r="147" fill="#3a1f0e" stroke="#d9a73a" stroke-width="5"/><circle cx="150" cy="150" r="108" fill="#f1ddb0" stroke="#d9a73a" stroke-width="4"/>
+  <path id="${id}t" d="M33 150A117 117 0 0 1 267 150" fill="none"/><path id="${id}b" d="M14 150A136 136 0 0 0 286 150" fill="none"/>
+  <g font-family="Georgia,serif" font-weight="700" fill="#ffd45e" text-anchor="middle"><text font-size="27" letter-spacing="1"><textPath href="#${id}t" startOffset="50%">СИВЕРСКИЙ КОЗЁЛ</textPath></text><text font-size="25" letter-spacing="2"><textPath href="#${id}b" startOffset="50%">(ПРАВИЛЬНЫЙ)</textPath></text></g>
+  <g fill="#ffd45e"><circle cx="24" cy="150" r="5"/><circle cx="276" cy="150" r="5"/></g>
+  <g transform="translate(55 48) scale(.95)">${goatBody().replace('class="maw"', '')}</g></svg>`;
+document.documentElement.style.setProperty('--logo', `url("data:image/svg+xml,${encodeURIComponent(logoSvg('mark'))}")`);
+
+// ---------- уютная комната в той же проекции, что и стол: вид сверху-спереди ----------
+// Живёт в отдельном слое под игрой и не перерисовывается вместе с ней.
+const ROOM = {
+  tall: {w:390, h:740, floor:250, side:30, window:[262,66,96,108], tv:[34,90,104], wardrobe:[318,150,56], fire:[10,306,92], sofa:[92,598,190],
+    spots:[[190,628],[62,398],[344,139],[318,183],[150,272],[310,398]], walk:[282,398,655]},
+  wide: {w:844, h:390, floor:152, side:54, window:[318,46,88,86], tv:[72,42,100], wardrobe:[748,52,62], fire:[520,196,112], sofa:[650,232,150],
+    spots:[[724,262],[490,298],[778,41],[370,139],[180,282],[610,306]], walk:[170,286,304]}
+};
+const pts = a => a.map(p => p.join(',')).join(' ');
+// брусок: передняя грань, крышка уходит назад-вверх, боковая грань смотрит в центр комнаты
+function box(x, y, w, h, d, front, top, side, right){
+  const dx = right ? d * .5 : -d * .5, dy = -d * .55, ex = right ? x + w : x;
+  return `<polygon points="${pts([[x,y],[x+w,y],[x+w+dx,y+dy],[x+dx,y+dy]])}" fill="${top}"/><polygon points="${pts([[ex,y],[ex+dx,y+dy],[ex+dx,y+h+dy],[ex,y+h]])}" fill="${side}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${front}"/>`;
+}
+const floorShadow = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx * .2}" fill="#000" opacity=".32"/>`;
+
+// кадры выдуманных фильмов для телевизора, поле 100×60
+const FILMS = [
+  () => `<rect width="100" height="60" fill="#f29a4a"/><circle cx="68" cy="30" r="13" fill="#ffd772"/><path d="M0 44q25-8 50 0t50-2v18H0z" fill="#a8521f"/><path d="M14 46V24q0-4 3-4t3 4v7h3v-6h4v9q0 3-4 3h-3v9z" fill="#2f5a2a"/><g class="mv"><path d="M46 46q2-10 9-10l3-6 4 1-1 5q7 1 8 9h-3l-2 5h-2v-5h-8v5h-2l-2-5z" fill="#2a160c"/><path d="M55 30h9l-2-2v-3h-5v3z" fill="#2a160c"/></g>`,
+  () => `<rect width="100" height="60" fill="#0a0c22"/><g fill="#fff">${[[8,9],[22,41],[36,14],[57,50],[71,8],[90,33],[45,30],[15,55],[84,55]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r=".8"/>`).join('')}</g><circle cx="78" cy="42" r="17" fill="#7a5ac8"/><ellipse cx="78" cy="42" rx="28" ry="6" fill="none" stroke="#e8c87a" stroke-width="2" transform="rotate(-18 78 42)"/><g class="mv"><path d="M18 24l22-5 8 5-8 5z" fill="#d8dee8"/><path d="M22 23l-6-9 10 8zM22 25l-6 9 10-8z" fill="#9aa6b8"/><path d="M18 22l-12 2 12 2z" fill="#ff8a2a"/></g>`,
+  () => `<rect width="100" height="60" fill="#9fd4f0"/><circle cx="20" cy="14" r="7" fill="#fff2a8"/><rect y="36" width="100" height="24" fill="#1d6a9a"/><path d="M0 40q8-4 16 0t16 0t16 0t16 0t16 0t20 0M0 50q10-4 20 0t20 0t20 0t20 0t20 0" stroke="#9fd4f0" stroke-width="1.5" fill="none"/><g class="mv"><path d="M48 39h30l-5 8H53z" fill="#7a3a1a"/><path d="M63 38V9l18 27zM61 38V14L48 36z" fill="#fff"/></g>`,
+  () => `<rect width="100" height="60" fill="#131a33"/><circle cx="82" cy="12" r="6" fill="#e8ecc8"/>${[[0,22,16],[18,12,14],[34,28,18],[54,16,15],[71,26,14],[86,18,14]].map(([x,y,w]) => `<rect x="${x}" y="${y}" width="${w}" height="${48-y}" fill="#26335a"/><path d="M${x+3} ${y+5}h3M${x+9} ${y+11}h3M${x+3} ${y+17}h3" stroke="#ffd45e" stroke-width="3"/>`).join('')}<rect y="46" width="100" height="14" fill="#0b0d14"/><g class="mv"><path d="M30 50q2-8 12-8h10l8 6h6v6H30z" fill="#c8323a"/><circle cx="38" cy="54" r="3.5" fill="#222" stroke="#ccc"/><circle cx="60" cy="54" r="3.5" fill="#222" stroke="#ccc"/><path d="M66 50l24-4v10z" fill="#fff7a0" opacity=".45"/></g>`,
+  () => `<rect width="100" height="60" fill="#bfe0f5"/><path d="M0 46L24 12l16 24 14-18 26 30z" fill="#6f87a8"/><path d="M24 12l-8 12 8-3 6 5zM54 18l-6 8 7-2 5 5z" fill="#fff"/><path d="M0 40L100 56v4H0z" fill="#fff"/><g class="mv"><circle cx="42" cy="35" r="3.5" fill="#f0c8a0"/><path d="M42 38l-3 9 8 3M39 42l9-1" stroke="#c8323a" stroke-width="3" fill="none"/><path d="M34 48l22 6" stroke="#222" stroke-width="2"/></g>`,
+  () => `<rect width="100" height="60" fill="#1f4a2c"/>${[6,24,70,90].map(x => `<path d="M${x} 46l9-32 9 32z" fill="#123018"/>`).join('')}<rect y="44" width="100" height="16" fill="#3a2a14"/><g class="mv"><ellipse cx="50" cy="42" rx="14" ry="10" fill="#8a5a30"/><circle cx="50" cy="28" r="9" fill="#8a5a30"/><circle cx="43" cy="20" r="3.5" fill="#8a5a30"/><circle cx="57" cy="20" r="3.5" fill="#8a5a30"/><ellipse cx="50" cy="31" rx="4" ry="3" fill="#d9b080"/><path d="M46 26h1M53 26h1" stroke="#000" stroke-width="2.5" stroke-linecap="round"/></g>`
+];
+const FRAMES = ['', 'translate(-28 -16) scale(1.55)', 'translate(-4 -6) scale(1.12)', 'translate(-45 -20) scale(1.6)'];
+
+function furniture(L){
+  const [wx, wy, ww, wh] = L.window, [tx, ty, tw] = L.tv, [cx, cy, cw] = L.wardrobe, [fx, fy, fw] = L.fire, [sx, sy, sw] = L.sofa;
+  const th = tw * .62, wardrobeH = L.floor - cy + 40, fh = fw * .95, sh = sw * .2;
+  // окно: ночь, качающаяся ветка, снег или дождь
+  const flakes = Array.from({length: 26}, (_, i) => `<circle class="flake" cx="${wx + (i * 37) % ww}" cy="${wy - 6}" r="${1.3 + i % 3 * .5}" fill="#fff" style="--fall:${wh + 10}px;--drift:${(i % 5 - 2) * 5}px;animation-delay:-${(i * .53) % 4}s;animation-duration:${3 + i % 4 * .6}s"/>`).join('');
+  const drops = Array.from({length: 30}, (_, i) => `<path class="drop" d="M${wx + 4 + (i * 29) % ww} ${wy - 14}l-3 12" stroke="#b8d8ff" stroke-width="1.2" style="--fall:${wh + 22}px;animation-delay:-${(i * .13) % .9}s;animation-duration:${.55 + i % 3 * .12}s"/>`).join('');
+  const bx = wx + ww, by = wy + wh * .3;
+  const window_ = `<clipPath id="pane"><rect x="${wx}" y="${wy}" width="${ww}" height="${wh}"/></clipPath>
+    <polygon points="${pts([[wx-8,wy-8],[wx+ww+8,wy-8],[wx+ww+2,wy-14],[wx-14,wy-14]])}" fill="#b47c40"/><rect x="${wx-8}" y="${wy-8}" width="${ww+16}" height="${wh+16}" fill="#8a5a2c"/>
+    <g clip-path="url(#pane)"><rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" fill="#142a4c"/><circle cx="${wx+ww*.28}" cy="${wy+wh*.22}" r="10" fill="#f4ecc4"/>
+      <path d="M${wx} ${wy+wh}v-${wh*.2}l${ww*.2}-${wh*.14} ${ww*.2} ${wh*.12} ${ww*.3}-${wh*.2} ${ww*.3} ${wh*.18}v${wh*.24}z" fill="#0a1630"/>
+      <g class="branch" style="transform-origin:${bx}px ${by}px"><path d="M${bx+6} ${by}q-${ww*.3} 2 -${ww*.68} -${wh*.1}M${bx-ww*.28} ${by-2}q-10 12 -${ww*.24} ${wh*.14}M${bx-ww*.44} ${by-6}q-4 -12 -${ww*.16} -${wh*.16}" stroke="#2a1a10" stroke-width="4" fill="none" stroke-linecap="round"/>
+        ${[[.68,-.1],[.6,-.04],[.52,.14],[.46,.06],[.6,-.26],[.34,-.06],[.2,.05]].map(([a,b], i) => `<ellipse class="leaf" cx="${bx-ww*a}" cy="${by+wh*b}" rx="7" ry="3.5" fill="${i % 2 ? '#2f5a34' : '#46733f'}" style="transform-origin:${bx-ww*a+7}px ${by+wh*b}px;animation-delay:-${i*.3}s"/>`).join('')}</g>
+      <g class="snow">${flakes}</g><g class="rain">${drops}<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" fill="#7a9ac8" opacity=".12"/></g></g>
+    <path d="M${wx+ww/2} ${wy}v${wh}M${wx} ${wy+wh/2}h${ww}" stroke="#8a5a2c" stroke-width="5"/>
+    ${box(wx-14, wy+wh+8, ww+28, 8, 16, '#8a5a2c', '#b47c40', '#6a4220', false)}
+    <path d="M${wx-18} ${wy-14}q14 ${wh*.5} -2 ${wh+26}h18q8-${wh*.6} 6-${wh+26}zM${wx+ww+18} ${wy-14}q-14 ${wh*.5} 2 ${wh+26}h-18q-8-${wh*.6} -6-${wh+26}z" fill="#9a2f2a"/><rect x="${wx-24}" y="${wy-18}" width="${ww+48}" height="6" rx="3" fill="#d9a73a"/>`;
+  // телевизор на тумбе
+  const standY = ty + th + 8, standH = Math.max(26, L.floor - standY + 4), sc = (tw - 12) / 100;
+  const tv = `${floorShadow(tx + tw/2, standY + standH + 2, tw * .66)}${box(tx-8, standY, tw+16, standH, 26, '#6a3c1c', '#9a6232', '#4a2a12', true)}
+    <path d="M${tx+tw/2} ${standY+4}v${standH-8}" stroke="#3a200e" stroke-width="2"/><circle cx="${tx+tw/2-6}" cy="${standY+standH/2}" r="2.5" fill="#d9a73a"/><circle cx="${tx+tw/2+6}" cy="${standY+standH/2}" r="2.5" fill="#d9a73a"/>
+    <path d="M${tx+tw*.4} ${ty+th}l-6 9h${tw*.2+12}l-6-9z" fill="#222"/>${box(tx, ty, tw, th, 12, '#1a1a1e', '#3a3a42', '#0c0c10', true)}
+    <svg x="${tx+6}" y="${ty+5}" width="${tw-12}" height="${th-10}" viewBox="0 0 100 60" preserveAspectRatio="none"><g class="screen"></g></svg>
+    <path d="M${tx+8} ${ty+7}l${tw*.3} 0 -${tw*.18} ${th*.5} -${tw*.12} 0z" fill="#fff" opacity=".08"/><circle cx="${tx+tw-10}" cy="${ty+th-3}" r="1.5" fill="#4f4"/>`;
+  // шкаф
+  const half = cw / 2;
+  const wardrobe = `${floorShadow(cx + half, cy + wardrobeH + 2, cw * .8)}${box(cx, cy, cw, wardrobeH, 30, '#7a4a22', '#a8713a', '#4e2d12', false)}
+    <path d="M${cx+half} ${cy+6}v${wardrobeH-30}M${cx+4} ${cy+wardrobeH-22}h${cw-8}" stroke="#3a200e" stroke-width="2"/>
+    <g fill="none" stroke="#a8713a" stroke-width="2"><rect x="${cx+5}" y="${cy+10}" width="${half-10}" height="${wardrobeH-44}" rx="3"/><rect x="${cx+half+5}" y="${cy+10}" width="${half-10}" height="${wardrobeH-44}" rx="3"/><rect x="${cx+8}" y="${cy+wardrobeH-16}" width="${cw-16}" height="9"/></g>
+    <circle cx="${cx+half-5}" cy="${cy+wardrobeH*.45}" r="2.6" fill="#d9a73a"/><circle cx="${cx+half+5}" cy="${cy+wardrobeH*.45}" r="2.6" fill="#d9a73a"/>`;
+  // камин
+  const o = [fx + fw*.2, fy + fh*.34, fw*.6, fh*.58], mid = o[0] + o[2]/2, base = o[1] + o[3];
+  const flame = (k, color, h) => `<path class="flame" style="transform-origin:${mid}px ${base}px;animation-delay:-${k*.35}s" d="M${mid-o[2]*.3+k*4} ${base}q-4-${h*.5} ${o[2]*.14}-${h*.7}q-2 ${h*.3} ${o[2]*.1} ${h*.34}q-6-${h*.5} ${o[2]*.14}-${h}q0 ${h*.5} ${o[2]*.16} ${h*.7}q6-4 6-${h*.34}q${o[2]*.16} ${h*.5} 2 ${h*.76}z" fill="${color}"/>`;
+  const fire = `<ellipse class="glow" cx="${mid}" cy="${base+6}" rx="${fw}" ry="${fw*.5}" fill="url(#warm)"/>
+    ${box(fx, fy, fw, fh, 28, '#8a4f3a', '#a8684a', '#5e3426', true)}
+    <path d="M${fx} ${fy+fh*.2}h${fw}M${fx} ${fy+fh*.45}h${fw*.2}M${fx+fw*.8} ${fy+fh*.45}h${fw*.2}M${fx} ${fy+fh*.7}h${fw*.2}M${fx+fw*.8} ${fy+fh*.7}h${fw*.2}M${fx+fw*.3} ${fy}v${fh*.2}M${fx+fw*.65} ${fy}v${fh*.2}M${fx+fw*.1} ${fy+fh*.45}v${fh*.25}M${fx+fw*.9} ${fy+fh*.2}v${fh*.25}" stroke="#4e2a1e" stroke-width="2"/>
+    <path d="M${o[0]} ${base}v-${o[3]*.65}q${o[2]/2}-${o[3]*.55} ${o[2]} 0v${o[3]*.65}z" fill="#150902"/>${flame(0,'#e8661a',o[3]*.82)}${flame(1,'#ffa02a',o[3]*.6)}${flame(2,'#ffd45a',o[3]*.4)}
+    <path d="M${o[0]+6} ${base-3}l${o[2]-14}-7M${o[0]+10} ${base-10}l${o[2]-18} 8" stroke="#4a2a16" stroke-width="7" stroke-linecap="round"/>
+    ${box(fx-6, fy-7, fw+12, 8, 34, '#7a4a22', '#b47c40', '#4e2d12', true)}
+    ${box(fx-4, fy+fh, fw+8, 9, 30, '#6d6560', '#948a84', '#4f4844', true)}`;
+  // диван
+  const arm = sw * .12;
+  const sofa = `${floorShadow(sx + sw/2, sy + sh*2.3, sw * .62)}
+    ${box(sx+6, sy-sh*.9, sw-12, sh*1.3, 18, '#2f6a5a', '#4a8c78', '#234e42', true)}
+    <path d="M${sx+sw/3} ${sy-sh*.9+5}v${sh*.9}M${sx+sw*2/3} ${sy-sh*.9+5}v${sh*.9}" stroke="#234e42" stroke-width="2"/>
+    ${box(sx+arm, sy+sh*.75, sw-arm*2, sh, 30, '#2f6a5a', '#4a8c78', '#234e42', true)}
+    <path d="M${sx+sw/2} ${sy+sh*.75}l8-16" stroke="#2f6a5a" stroke-width="2"/>
+    ${box(sx, sy+sh*.3, arm, sh*1.6, 34, '#387a68', '#57a08a', '#234e42', true)}${box(sx+sw-arm, sy+sh*.3, arm, sh*1.6, 34, '#387a68', '#57a08a', '#234e42', false)}
+    <path d="M${sx+arm+6} ${sy+sh*.1}l${sw*.16}-3 3 ${sh*.62} -${sw*.16} 3z" fill="#d9a73a"/><path d="M${sx+5} ${sy+sh*1.9}v7M${sx+sw-5} ${sy+sh*1.9}v7" stroke="#2a160a" stroke-width="5"/>`;
+  return window_ + wardrobe + tv + fire + sofa;
+}
+
+const catSleep = `<g class="breath"><ellipse cx="0" cy="3" rx="19" ry="12" fill="#e08a3a"/><path d="M-10-7q8-4 17 1M-13-3q10-4 22 1" stroke="#a85a1a" stroke-width="2.2" fill="none"/><circle cx="-10" cy="5" r="8.5" fill="#e89a4c"/><path d="M-18 1l1-8 6 4zM-8-3l5-6 1 8z" fill="#e89a4c"/><path d="M-14 5q2 2 4 0M-9 5q2 2 4 0" stroke="#3a1a08" stroke-width="1" fill="none"/><path d="M17 5q2 12-14 11t-16-4" stroke="#c9752a" stroke-width="5.5" fill="none" stroke-linecap="round"/></g><text class="zzz" x="6" y="-12" font-size="11" font-weight="700" fill="#fff">z z</text>`;
+const catWalk = `<ellipse cx="0" cy="14" rx="20" ry="4" fill="#000" opacity=".3"/><path class="tail" d="M-16-2q-14-4-10-20" stroke="#c9752a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  ${[-11,-4,6,13].map((x, i) => `<path class="leg l${i % 2}" style="transform-origin:${x}px 4px" d="M${x} 4v10h3" stroke="#c9752a" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}
+  <ellipse cx="0" cy="0" rx="18" ry="9" fill="#e08a3a"/><path d="M-8-8q3 6 0 10M0-9q3 6 0 11M8-8q3 6 0 10" stroke="#a85a1a" stroke-width="2" fill="none"/><circle cx="17" cy="-7" r="9" fill="#e89a4c"/><path d="M9-11l1-10 7 6zM18-15l8-6-1 11z" fill="#e89a4c"/><circle cx="16" cy="-8" r="1.6" fill="#2a3a10"/><circle cx="23" cy="-8" r="1.6" fill="#2a3a10"/><path d="M19-4h3l-1.5 2zM22-3l9-1M22-2l8 2" stroke="#7a3a1a" stroke-width=".8" fill="#d8606e"/>`;
+
+const roomLayer = document.createElement('div');
+roomLayer.id = 'room';
+roomLayer.setAttribute('aria-hidden', 'true');
+document.body.prepend(roomLayer);
+let roomShape = null;
+function mountRoom(){
+  const shape = innerWidth > innerHeight * 1.15 ? 'wide' : 'tall';
+  if (shape === roomShape || document.activeElement?.closest('#chat')) return;
+  roomShape = shape;
+  const L = ROOM[shape], {w, h, floor, side} = L;
+  const wall = Array.from({length: Math.ceil(floor / 22) + 1}, (_, i) => `<rect x="-10" y="${i*22}" width="${w+20}" height="21" rx="9" fill="${i % 2 ? '#5a331b' : '#66391f'}"/>`).join('');
+  const planks = Array.from({length: 17}, (_, i) => { const t = (i - 8) / 8; return `M${w/2 + t * w * .62} ${floor}L${w/2 + t * w * 1.25} ${h}`; }).join('');
+  const joints = Array.from({length: 24}, (_, i) => { const y = floor + 20 + (i * 71) % (h - floor - 20), k = (y - floor) / (h - floor), t = ((i * 7) % 16 - 8) / 8, t2 = t + 1/8;
+    return `M${w/2 + t * w * (.62 + .63*k)} ${y}L${w/2 + t2 * w * (.62 + .63*k)} ${y}`; }).join('');
+  roomLayer.innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+    <radialGradient id="warm"><stop offset="0" stop-color="#ffb04a" stop-opacity=".6"/><stop offset="1" stop-color="#ffb04a" stop-opacity="0"/></radialGradient>
+    ${wall}<rect y="${floor}" width="${w}" height="${h-floor}" fill="#7a4c28"/><path d="${planks}${joints}" stroke="#4a2a12" stroke-width="1.5" fill="none"/>
+    <polygon points="${pts([[-2,0],[side,0],[side,floor],[-2,floor+side*1.3]])}" fill="#3a1f10"/><polygon points="${pts([[w+2,0],[w-side,0],[w-side,floor],[w+2,floor+side*1.3]])}" fill="#3a1f10"/>
+    <path d="M-2 ${floor+side*1.3}L${side} ${floor}H${w-side}L${w+2} ${floor+side*1.3}" stroke="#2a1408" stroke-width="7" fill="none"/>
+    <ellipse cx="${shape === 'wide' ? 212 : w/2}" cy="${shape === 'wide' ? 262 : 300}" rx="${shape === 'wide' ? 170 : 150}" ry="${shape === 'wide' ? 46 : 58}" fill="#7a2a22"/><ellipse cx="${shape === 'wide' ? 212 : w/2}" cy="${shape === 'wide' ? 262 : 300}" rx="${shape === 'wide' ? 148 : 130}" ry="${shape === 'wide' ? 36 : 47}" fill="none" stroke="#d9a73a" stroke-width="2.5" stroke-dasharray="9 5"/>
+    ${furniture(L)}
+    <g class="cat"></g>
+    <ellipse cx="${w/2}" cy="0" rx="${w*.6}" ry="${floor}" fill="url(#warm)" opacity=".35"/>
+    <rect width="${w}" height="${h}" fill="#120803" opacity=".16"/></svg>`;
+  tvShot();
+}
+const roomEl = s => roomLayer.querySelector(s);
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// телевизор: фильм выбирается случайно и показывает несколько кадров
+let film = 0, shot = 0;
+function tvShot(){
+  const screen = roomEl('.screen');
+  if (screen) screen.innerHTML = `<g transform="${FRAMES[shot % FRAMES.length]}">${FILMS[film]()}</g>`;
+}
+setInterval(() => {
+  if (++shot >= 5) { shot = 0; film = (film + 1 + Math.floor(Math.random() * (FILMS.length - 1))) % FILMS.length; }
+  tvShot();
+}, 2600);
+
+// погода за окном: ясно, снег или дождь
+function weather(kind){ roomLayer.dataset.weather = kind; }
+weather(['', 'snow', 'rain'][Math.floor(Math.random() * 3)]); // до начала игры
+
+// кот заглядывает редко: проходит по комнате или спит клубком
+function catVisit(mode){
+  const g = roomEl('.cat');
+  if (!g || g.firstChild) return;
+  const L = ROOM[roomShape];
+  mode = mode || (Math.random() < .5 ? 'walk' : 'sleep');
+  if (mode === 'sleep') {
+    const [x, y] = L.spots[Math.floor(Math.random() * L.spots.length)];
+    g.innerHTML = `<g transform="translate(${x} ${y})">${catSleep}</g>`;
+    setTimeout(() => g.innerHTML = '', rand(25000, 50000));
+  } else {
+    const y = L.walk[Math.floor(Math.random() * L.walk.length)], back = Math.random() < .5;
+    g.innerHTML = `<g class="stroll" style="--from:${back ? L.w + 40 : -40}px;--to:${back ? -40 : L.w + 40}px;--y:${y}px"><g transform="scale(${back ? -1 : 1} 1)">${catWalk}</g></g>`;
+    setTimeout(() => g.innerHTML = '', 11000);
+  }
+}
+(function catClock(){ setTimeout(() => { catVisit(); catClock(); }, rand(70000, 200000)); })();
+mountRoom();
+addEventListener('resize', mountRoom);
+
+// Стол в аксонометрии: ножки, толщина столешницы, фактура; сукно и скатерть свисают. Поле 190×222.
+const TABLES = [
+  {name:'Дуб', top:'#a8713a', side:'#6d441f', leg:'#5a3718', grain:['#4a2a0e', '.011 .16', 7]},
+  {name:'Зелёное сукно', top:'#175c38', side:'#6b3f1c', leg:'#4e2d12', felt:true, drape:17},
+  {name:'Красное дерево', top:'#7e2b1e', side:'#4a150d', leg:'#3a100a', grain:['#2a0602', '.008 .11', 3]},
+  {name:'Мрамор', top:'#e6e8ea', side:'#9aa1a9', leg:'#777f88', marble:true},
+  {name:'Скатерть', top:'#f7f1e8', side:'#7a4a22', leg:'#5a3718', checks:true, drape:25}
+];
+function tableArt(i){
+  const t = TABLES[i], cx = 95, cy = 72, rx = 93, ry = 68;
+  const oval = (dy = 0, fill = t.top, extra = '') => `<ellipse cx="${cx}" cy="${cy + dy}" rx="${rx}" ry="${ry}" fill="${fill}" ${extra}/>`;
+  const leg = (x, y, h, w) => `<path d="M${x - w} ${y}h${w * 2}l-${w * .3} ${h * .25}q${w * .5} ${h * .12} 0 ${h * .24}l-${w * .25} ${h * .45}q${w * .5} 4 -${w * .1} 7h-${w * .8}q-${w * .6}-3 -${w * .1}-7l-${w * .25}-${h * .45}q-${w * .5}-${h * .12} 0-${h * .24}z" fill="${t.leg}" stroke="#0006"/><path d="M${x - w * .45} ${y + 4}v${h * .8}" stroke="#fff3" stroke-width="2"/>`;
+  let defs = `<clipPath id="c">${oval()}</clipPath><radialGradient id="s" cx=".45" cy=".38" r=".65"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".65" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>`;
+  let surface = '';
+  if (t.grain) {
+    const [ink, freq, seed] = t.grain;
+    defs += `<filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="3" seed="${seed}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  5 0 0 0 -2.200"/><feComposite in2="SourceGraphic" operator="in"/></filter>`;
+    surface = `<rect width="190" height="150" fill="${ink}" filter="url(#g)" opacity=".5"/>` +
+      // стыки досок и сучки
+      [30, 58, 86, 114].map((y, k) => `<path d="M0 ${y}h190M${40 + k * 37 % 130} ${y}v28" stroke="${ink}" stroke-width="1.200" opacity=".7" fill="none"/>`).join('') +
+      [[52, 44], [138, 100]].map(([x, y]) => `<g fill="none" stroke="${ink}" opacity=".75"><ellipse cx="${x}" cy="${y}" rx="3" ry="1.800" fill="${ink}"/><ellipse cx="${x}" cy="${y}" rx="7" ry="4"/><ellipse cx="${x}" cy="${y}" rx="11" ry="6" opacity=".5"/></g>`).join('');
+  }
+  if (t.felt) {
+    // бархат: мелкий едва заметный ворс и широкие мягкие переливы
+    defs += [['g', '.55', 2, 4, '.5 0 0 0 -.12'], ['h', '.016 .03', 3, 8, '2.4 0 0 0 -.9']].map(([id, f, oct, seed, alpha]) => `<filter id="${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${f}" numOctaves="${oct}" seed="${seed}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${alpha}"/><feComposite in2="SourceGraphic" operator="in"/></filter>`).join('') +
+      `<radialGradient id="v" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#3d9a66" stop-opacity=".35"/><stop offset=".6" stop-color="#3d9a66" stop-opacity="0"/><stop offset="1" stop-color="#021a0e" stop-opacity=".55"/></radialGradient>`;
+    surface = `<rect width="190" height="190" fill="#062b19" filter="url(#g)"/><rect width="190" height="190" fill="#052414" filter="url(#h)" opacity=".55"/>`;
+  }
+  if (t.marble) {
+    defs += [['g', '.018 .03', 11, '#5d6672'], ['h', '.04 .06', 29, '#a08a68']].map(([id, f, seed]) => `<filter id="${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="turbulence" baseFrequency="${f}" numOctaves="4" seed="${seed}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -9 0 0 0 1.500"/><feComposite in2="SourceGraphic" operator="in"/></filter>`).join('');
+    surface = `<rect width="190" height="150" fill="#4f5864" filter="url(#g)"/><rect width="190" height="150" fill="#a8875a" filter="url(#h)" opacity=".55"/>`;
+  }
+  if (t.checks) {
+    defs += `<pattern id="k" width="24" height="18" patternUnits="userSpaceOnUse"><rect width="12" height="18" fill="#c8323a" opacity=".55"/><rect width="24" height="9" fill="#c8323a" opacity=".55"/></pattern>`;
+    surface = `<rect width="190" height="190" fill="url(#k)"/>`;
+  }
+  let drape = '';
+  if (t.drape) {
+    // край ткани идёт волной ниже столешницы
+    const hem = Array.from({length: 37}, (_, k) => { const a = k * Math.PI / 36;
+      return `${(cx + (rx + 1) * Math.cos(a)).toFixed(1)} ${(cy + ry * Math.sin(a) + t.drape * (1 + .28 * Math.sin(a * 14))).toFixed(1)}`; });
+    const d = `M${cx - rx} ${cy}A${rx} ${ry} 0 0 0 ${cx + rx} ${cy}L${hem.join('L')}Z`;
+    const folds = [1, 3, 5, 7, 9, 11, 13].map(k => { const a = k * Math.PI / 14, x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a);
+      return `<path d="M${x} ${y - 2}q3 ${t.drape * .6} 0 ${t.drape * 1.3}" stroke="#000" stroke-opacity=".28" stroke-width="5" fill="none"/>`; }).join('');
+    defs += `<clipPath id="d"><path d="${d}"/></clipPath>`;
+    drape = `<g clip-path="url(#d)"><rect width="190" height="190" fill="${t.top}"/>${surface}<rect width="190" height="190" fill="#000" opacity=".2"/>${folds}</g><path d="M${hem.join('L')}" fill="none" stroke="${t.felt ? '#9a7a2e' : '#8a2028'}" stroke-width="2.500"/>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 222" width="190" height="222" preserveAspectRatio="none"><defs>${defs}</defs>
+    <ellipse cx="95" cy="205" rx="84" ry="16" fill="#000" opacity=".38"/>
+    ${leg(56, 118, 74, 7)}${leg(134, 118, 74, 7)}${leg(28, 112, 101, 10)}${leg(162, 112, 101, 10)}
+    ${oval(10, t.side)}<rect x="${cx - rx}" y="${cy}" width="${rx * 2}" height="10" fill="${t.side}"/>${oval(7, '#000', 'opacity=".15"')}
+    ${drape}${oval()}<g clip-path="url(#c)">${surface}</g>${t.felt ? oval(0, 'url(#v)') + oval(0, 'none', 'stroke="#0b3a22" stroke-width="2"') : oval(0, 'url(#s)') + oval(0, 'none', 'stroke="#fff" stroke-opacity=".3" stroke-width="1.500"')}</svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+let tableId = 0;
+try { const v = localStorage.getItem('kozelTable'); if (v !== null && TABLES[+v]) tableId = +v; } catch {}
+function setTable(i){
+  tableId = TABLES[i] ? i : 0;
+  document.documentElement.style.setProperty('--table', `url("${tableArt(tableId)}")`);
+  try { localStorage.setItem('kozelTable', tableId); } catch {}
+}
+setTable(tableId);
+const tablePicker = () => `<p>Стол: ${TABLES[tableId].name}</p><div class="row">${TABLES.map((t, i) => `<button class="pick tableskin ${i === tableId ? 'sel' : ''}" data-table="${i}" aria-label="${t.name}"><img src="${tableArt(i)}" alt=""></button>`).join('')}</div>`;
+
+// ---------- кнопка еды: выбор, потом нажатие — употребить, долгое — сменить ----------
+let pickerOpen = false, holding = null, scrolling = false, renderLater = false, eventsTop = null;
+function release(){
+  if (!renderLater || holding || scrolling) return;
+  renderLater = false; render();
+}
+function foodDown(){
+  if (holding) return;
+  holding = { timer: setTimeout(() => { holding.long = true; pickerOpen = true; render(true); }, 500) };
+}
+function foodUp(cancel){
+  const h = holding;
+  if (!h) return;
+  clearTimeout(h.timer); holding = null;
+  if (!cancel && !h.long) {
+    if (S.seats[S.you].item < 0) { pickerOpen = true; renderLater = true; }
+    else act('use');
+  }
+  release();
+}
+addEventListener('pointerup', () => { foodUp(false); if (scrolling) { scrolling = false; setTimeout(release, 0); } });
+addEventListener('pointercancel', () => { foodUp(true); if (scrolling) setTimeout(() => { scrolling = false; release(); }, 1200); });
+
+// вся игра масштабируется под экран: портретный или альбомный
+// экран перед игрой: в портрете столбиком, в альбоме персонаж слева, стол и карты справа
+const setupHtml = (logo, left, right) => `<div class="setup">${logo}<div class="cols"><div class="col">${left}</div><div class="col">${right}</div></div></div>`;
+function fitSetup(){
+  const s = app.querySelector('.setup');
+  if (!s) return;
+  document.body.classList.remove('playing');
+  document.body.classList.add('choosing');
+  if (document.activeElement && document.activeElement.matches('input:not([type=checkbox])')) return; // не дёргать под клавиатурой
+  const vw = app.clientWidth, vh = app.clientHeight, wide = vw > vh * 1.15;
+  s.classList.toggle('wide', wide);
+  const base = wide ? 760 : 390;
+  s.style.width = base + 'px';
+  const h = s.offsetHeight, k = Math.min(vw / base, vh / h, 1.4);
+  s.style.transform = `translate(${(vw - base * k) / 2}px,${Math.max(0, (vh - h * k) / 2)}px) scale(${k})`;
+}
+function fit(){
+  const g = app.querySelector('.game');
+  if (!g) { placeChat(); return fitSetup(); }
+  if (typing() && g.style.transform) return placeChat();
+  document.body.classList.remove('choosing');
+  const vw = app.clientWidth, vh = app.clientHeight, wide = vw > vh * 1.15;
+  g.classList.toggle('wide', wide);
+  const base = wide ? 760 : 390;
+  g.style.transform = 'none'; g.style.width = base + 'px'; g.style.height = 'auto';
+  const k = Math.min(vw / base, vh / g.offsetHeight);
+  g.style.width = vw / k + 'px'; g.style.height = vh / k + 'px'; g.style.transform = `scale(${k})`;
+  placeChat();
+}
+addEventListener('resize', fit);
+function toggleFullscreen(){
+  const d = document;
+  (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).catch(() => error('Здесь полный экран недоступен'));
+}
+
+function render(force){
+  if (!force && (holding || scrolling)) { renderLater = true; return; }
+  document.body.classList.toggle('playing', S.phase !== 'lobby');
+  if (S.phase === 'lobby') return lobby();
+  weather(S.weather);
+  const at = i => (S.you + i) % 4, a = S.you % 2;
+  const pile = t => `<div class="t${t}" data-pile="${t}">${t === a ? 'Наши' : 'Их'} взятки: ${(S.tricks[t] ? '<i class="back"></i>'.repeat(S.tricks[t]) : '<i class="back ghost"></i>')}<span style="margin-left:18px">${S.tricks[t]}</span></div>`;
+  const team = t => `<div class="t${t}"><span>${esc(S.seats[t].name)} и ${esc(S.seats[t + 2].name)}</span><b>${S.penalty[t]}</b></div>`;
+  app.innerHTML = `<div class="game">
+    <div class="ztable">
+      <div class="corner">
+        <span class="trumpbox ${'HD'.includes(S.trump) ? 'red' : ''}" aria-label="Козырь ${S.trump ? SUIT[S.trump] : 'не назван'}"><b>${S.trump ? SYM[S.trump] : '?'}</b>${S.mult > 1 ? `<em>🥚×${S.mult}</em>` : ''}</span>
+        ${document.fullscreenEnabled ? '<button data-full aria-label="Во весь экран">⛶</button>' : ''}
+      </div>
+      <div class="teams">${team(a)}${team(1 - a)}</div>
+      ${S.cheat && pickerOpen ? `<div class="items"><p>Что будете? Потом сменить можно долгим нажатием</p>${ITEMS.map((x, i) => `<button class="pick ${S.seats[S.you].item === i ? 'sel' : ''}" data-item="${i}">${itemSvg(i)}<small>${x.name}</small></button>`).join('')}<button class="pick" data-close>✕<small>Закрыть</small></button></div>` : ''}
+      <div class="table ${S.cheat ? 'cheat' : ''}">${who(at(2), 'top')}${who(at(1), 'left')}
+      <div class="mid">${S.table.map(p => card(p.card, {cls: `p${(p.seat - S.you + 4) % 4} ${S.winner === p.seat ? 'win' : ''}`})).join('')}${S.cheat ? [0,1,2,3].map(i => {
+        const p = S.seats[at(i)];
+        if (p.item < 0) return '';
+        const clinking = S.clink && S.clink.seats.includes(at(i));
+        const away = p.item !== 6 && (p.using !== null || clinking), stays = away ? onTable(p.item, p.left) : null;
+        return `<div class="item i${i} ${away && stays === null ? 'taken' : ''} ${!p.left && p.using === null ? 'gone' : ''} ${S.toast.includes(at(i)) ? 'ready' : ''} ${p.using !== null && p.item === 6 ? 'smoking' : ''}" style="--t:-${(Date.now() / 1000 % 2.600).toFixed(2)}s" >${stays === null ? itemSvg(p.item, p.left / 10) : `<svg viewBox="0 0 40 40">${stays}</svg>`}</div>`;
+      }).join('') : ''}${S.cheat && S.clink ? [0,1,2,3].filter(i => S.clink.seats.includes(at(i))).map(i => `<div class="clink c${i}" style="animation-delay:-${S.clink.ms}ms">${S.seats[at(i)].item === 0 ? `<svg viewBox="0 0 40 40">${COFFEE.cup(1)}</svg>` : itemSvg(S.seats[at(i)].item)}</div>`).join('') + `<div class="boom" style="animation-delay:-${S.clink.ms}ms">Дзынь! 🥂</div>` : ''}</div>
+      ${who(at(3), 'right')}<div class="mine">${S.cheat ? '<button class="alt sign" data-sign="wink"><i>😉</i>Подмигнуть</button><button class="alt sign" data-sign="roll"><i>🙄</i>Глаза вверх</button><button class="alt sign" data-sign="nose"><i>👃</i>Почесать нос</button>' : ''}${who(S.you, 'me')}${S.cheat ? `<button class="alt food" data-food aria-label="${S.seats[S.you].item < 0 ? 'Выбрать еду' : ITEMS[S.seats[S.you].item].name}">${S.seats[S.you].item < 0 ? '🍽️' : itemSvg(S.seats[S.you].item)}</button><button class="catch" data-catch>Спалить!</button>` : ''}</div></div>
+      <div class="piles">${pile(a)}${pile(1 - a)}</div>
+    </div>
+    <div class="zside">
+      <div class="panelwrap"><div class="panel">${panel()}</div></div>
+      <div class="hand">${sortHand(S.hand).map(c => {
+        const can = S.legal.includes(c);
+        return card(c, {button: true, disabled: !can, cls: S.phase === 'play' && S.turn === S.you && !can ? 'off' : ''});
+      }).join('')}</div>
+      <div class="status">
+        <div class="events">${S.log.map(t => `<div>${esc(t)}</div>`).join('')}</div>
+        <div class="chatslot"></div>
+      </div>
+    </div>${S.phase === 'gameOver' ? goatScreen() : ''}</div>`;
+  if (S.phase !== 'gameOver') bleated = false;
+  else if (!bleated) { bleated = true; for (let i = 0; i < goatCount(); i++) bleat(.1 + i * .8, 300 + i * 70); }
+  const events = app.querySelector('.events');
+  events.scrollTop = eventsTop === null ? events.scrollHeight : eventsTop;
+  events.onscroll = () => { eventsTop = events.scrollTop + events.clientHeight >= events.scrollHeight - 4 ? null : events.scrollTop; };
+  events.onpointerdown = () => { scrolling = true; };
+  fit();
+  flyTrick();
+  app.querySelectorAll('[data-full]').forEach(b => b.onclick = toggleFullscreen);
+  app.querySelectorAll('[data-item]').forEach(b => b.onclick = () => { pickerOpen = false; act('item', {item: +b.dataset.item}); });
+  app.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { pickerOpen = false; render(); });
+  app.querySelectorAll('[data-food]').forEach(b => { b.onpointerdown = foodDown; b.oncontextmenu = e => e.preventDefault();
+    b.onclick = e => { if (!e.detail) { if (S.seats[S.you].item < 0) { pickerOpen = true; render(); } else act('use'); } }; });
+  app.querySelectorAll('[data-card]').forEach(b => b.onclick = () => act('play', {card: b.dataset.card}));
+  app.querySelectorAll('[data-deal]').forEach(b => b.onclick = () => act('deal', {mode: b.dataset.deal}));
+  app.querySelectorAll('[data-bid]').forEach(b => b.onclick = () => act('bid', {n: +b.dataset.bid}));
+  app.querySelectorAll('[data-trump]').forEach(b => b.onclick = () => act('trump', {suit: b.dataset.trump}));
+  app.querySelectorAll('[data-sign]').forEach(b => b.onclick = () => act('gesture', {kind: b.dataset.sign}));
+  app.querySelectorAll('[data-catch]').forEach(b => b.onclick = () => act('catch'));
+  app.querySelectorAll('[data-next]').forEach(b => b.onclick = () => act(b.dataset.next));
+}
+
+// Поле сообщений живёт вне перерисовываемой игры, чтобы набор не сбивался от чужих ходов
+const chat = document.createElement('form');
+chat.id = 'chat'; chat.hidden = true; chat.autocomplete = 'off';
+chat.innerHTML = '<input maxlength="80" placeholder="Сообщение за стол…" aria-label="Сообщение за стол" enterkeyhint="send"><button aria-label="Отправить">➤</button>';
+document.body.append(chat);
+const chatInput = chat.querySelector('input');
+const typing = () => document.activeElement === chatInput;
+function placeChat(){
+  const slot = app.querySelector('.chatslot');
+  chat.hidden = !slot || S.phase === 'gameOver';
+  if (chat.hidden) return;
+  chat.classList.toggle('typing', typing());
+  if (typing()) { // во время набора строка стоит прямо над клавиатурой
+    const vv = window.visualViewport, gap = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+    chat.style.cssText = `left:8px;width:calc(100% - 16px);bottom:${gap + 6}px;height:42px;font-size:16px`;
+  } else {
+    const r = slot.getBoundingClientRect(), k = r.height / slot.offsetHeight;
+    chat.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;font-size:${13 * k}px`;
+  }
+}
+chat.onsubmit = e => {
+  e.preventDefault();
+  const text = chatInput.value.trim();
+  if (!text) return;
+  chatInput.value = '';
+  chatInput.blur();
+  act('chat', {text});
+};
+chat.querySelector('button').onpointerdown = e => e.preventDefault(); // не терять фокус до отправки
+chatInput.onfocus = placeChat;
+chatInput.onblur = () => setTimeout(fit, 250);
+if (window.visualViewport) { visualViewport.addEventListener('resize', () => typing() && placeChat()); visualViewport.addEventListener('scroll', () => typing() && placeChat()); }
+
+// после круга карты летят со стола к стопке команды, которая их забрала
+function flyTrick(){
+  if (S.phase !== 'trickEnd') return;
+  const g = app.querySelector('.game'), t = S.winner % 2, pile = g.querySelector(`[data-pile="${t}"]`);
+  const scale = g.getBoundingClientRect().width / g.offsetWidth, box = pile.getBoundingClientRect();
+  const x = t === S.you % 2 ? box.left + 100 * scale : box.right - 40 * scale, y = box.top + box.height / 2;
+  g.querySelectorAll('.mid .card').forEach((c, i) => {
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--dx', (x - r.left - r.width / 2) / scale + 'px');
+    c.style.setProperty('--dy', (y - r.top - r.height / 2) / scale + 'px');
+    c.style.animationDelay = (S.pause - 650 - S.trickMs + i * 40) + 'ms';
+    c.classList.add('fly');
+  });
+}
+
+function sortHand(h){
+  const order = ['6','7','8','9','Q','K','T','A'], js = 'DHSC', su = 'DHSC';
+  const key = c => c[0] === 'J' ? 1000 + js.indexOf(c[1]) : (c[1] === S.trump ? 500 : su.indexOf(c[1]) * 20) + order.indexOf(c[0]);
+  return h.slice().sort((x, y) => key(x) - key(y));
+}
+
+const saved = store.get('kozel');
+const wanted = new URLSearchParams(location.search).get('room');
+if (saved && (!wanted || wanted === saved.room)) { me = saved; connect(); } else home();
+</script>
+</body>
+</html>
