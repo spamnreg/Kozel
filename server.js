@@ -12,6 +12,7 @@ const POINTS = { T: 10, A: 11, J: 2, Q: 3, K: 4 };
 const SUIT_NAME = { C: '♣ крести', S: '♠ пики', H: '♥ черви', D: '♦ бубны' };
 const PAUSE = +process.env.PAUSE || 1800;
 const BOT_DELAY = +process.env.BOT_DELAY || 900;
+const TRICK_MS = +process.env.TRICK_MS || 1000, TOSS_MS = +process.env.TOSS_MS || 3000;
 
 const rank = c => c[0], suit = c => c[1];
 const isTrump = (c, t) => rank(c) === 'J' || suit(c) === t;
@@ -41,36 +42,52 @@ const jacks = hand => hand.filter(c => rank(c) === 'J').length;
 const trumpCount = (hand, s) => suitCards(hand, s).length + jacks(hand);
 const maxTrumps = hand => Math.max(...SUITS.map(s => trumpCount(hand, s)));
 
-// Кто называет козырь: больше всех карт; при споре туз, затем самая старшая «молодая».
+// Кто называет козырь: больше всех карт; при споре туз, затем самая старшая «молодая»,
+// а если молодые равны, следующая по старшинству от младших (и так дальше).
+// ключ масти: [есть ли туз, остальные карты от младшей к старшей]
+function compareKeys(a, b) {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (a[i] ?? -1) - (b[i] ?? -1);
+    if (d) return d;
+  }
+  return 0;
+}
 function resolveBids(hands, bids, order) {
   const said = order.filter(s => bids[s] > 0);
   if (!said.length) return null;
   const n = Math.max(...said.map(s => bids[s]));
   const tied = said.filter(s => bids[s] === n);
   const key = (seat, su) => {
-    const cs = suitCards(hands[seat], su);
-    const ace = cs.some(c => rank(c) === 'A') ? 1 : 0;
-    const low = cs.length ? Math.min(...cs.map(c => RANKS.indexOf(rank(c)))) : -1;
-    return ace * 100 + low;
+    const idx = suitCards(hands[seat], su).map(c => RANKS.indexOf(rank(c))).sort((a, b) => a - b);
+    const ace = idx[idx.length - 1] === RANKS.indexOf('A');
+    if (ace) idx.pop();
+    return [ace ? 1 : 0, ...idx];
   };
   const options = seat => SUITS.filter(su => trumpCount(hands[seat], su) >= n);
   if (tied.length === 1) return { seat: tied[0], suits: options(tied[0]), why: 'больше всех: ' + n };
-  const best = seat => Math.max(...options(seat).map(su => key(seat, su)));
-  const win = tied.reduce((b, s) => (best(s) > best(b) ? s : b));
+  const best = seat => options(seat).map(su => key(seat, su)).reduce((a, k) => (compareKeys(k, a) > 0 ? k : a));
+  const win = tied.reduce((b, s) => (compareKeys(best(s), best(b)) > 0 ? s : b));
   const top = best(win);
-  const equal = tied.filter(s => best(s) === top).length;
-  const why = equal > 1 ? 'полное равенство, первый по кругу'
-    : top >= 99 && tied.filter(s => best(s) >= 99).length === 1 ? 'спор решил туз' : 'спор решила «молодая» карта';
-  // то, что в споре объявляется вслух: есть ли туз и достоинство «молодой» (масть не называется)
-  let dispute = null;
-  if (tied.length > 1) {
-    const aces = tied.filter(s => best(s) >= 99);
-    const youngest = s => { const i = ((best(s) + 1) % 100) - 1; return i < 0 ? '' : RANKS[i]; };
-    const compare = aces.length > 1 ? aces : aces.length ? [] : tied;
-    dispute = { n, winner: win, why, rows: tied.map(s => ({ seat: s, ace: aces.includes(s),
-      low: compare.includes(s) ? youngest(s) : null })) };
+  const aces = tied.filter(s => best(s)[0]);
+  const compare = aces.length > 1 ? aces : aces.length ? [] : tied;
+  // сколько карт от младших пришлось открыть, пока победитель не оказался старше всех
+  let depth = 0;
+  for (const s of compare) {
+    if (s === win) continue;
+    const k = best(s);
+    let i = 1;
+    while (i < Math.max(k.length, top.length) && k[i] === top[i]) i++;
+    depth = Math.max(depth, i);
   }
-  return { seat: win, suits: options(win).filter(su => key(win, su) === top), why, dispute };
+  depth = Math.min(depth, Math.max(1, ...compare.map(s => best(s).length - 1)));
+  const equal = tied.filter(s => !compareKeys(best(s), top)).length;
+  const why = equal > 1 ? 'полное равенство, первый по кругу'
+    : aces.length === 1 ? 'спор решил туз' : depth > 1 ? 'спор решила следующая карта' : 'спор решила «молодая» карта';
+  // то, что в споре объявляется вслух: есть ли туз и достоинства карт от «молодой» (масть не называется)
+  const shown = s => best(s).slice(1, depth + 1).map(i => RANKS[i]);
+  const dispute = { n, winner: win, why, rows: tied.map(s => ({ seat: s, ace: aces.includes(s),
+    low: compare.includes(s) ? shown(s) : null })) };
+  return { seat: win, suits: options(win).filter(su => !compareKeys(key(win, su), top)), why, dispute };
 }
 
 function penalty(points) {
@@ -105,7 +122,13 @@ const CHOICE = {
 };
 const NUMBERS = ['', 'Один', 'Два', 'Три', 'Четыре', 'Пять', 'Шесть', 'Семь', 'Восемь', 'Девять', 'Десять', 'Одиннадцать', 'Двенадцать', 'Тринадцать'];
 const trumpsWord = n => (n % 10 === 1 && n !== 11 ? 'козырь' : n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? 'козыря' : 'козырей');
-const bidPhrase = n => (n ? pickOne([`Хвалю ${n}`, `У меня ${n}`, `${n} ${trumpsWord(n)}`, `${NUMBERS[n]}!`, `Хвалюсь на ${n}`]) : 'Пас');
+// held — сколько карт на руке: если козыри все, кроме одной-двух, изредка говорят «в бок»
+const bidPhrase = (n, held) => {
+  if (!n) return 'Пас';
+  const short = held - n;
+  if ((short === 1 || short === 2) && crypto.randomInt(3) === 0) return `${short} в бок`;
+  return pickOne([`Хвалю ${n}`, `У меня ${n}`, `У меня ${n} ${trumpsWord(n)}`, `${n} ${trumpsWord(n)}`, `${NUMBERS[n]}!`, `Хвалюсь на ${n}`]);
+};
 const ACE_YES = ['С тузом!', 'Туз на месте', 'Есть туз'], ACE_NO = ['Без туза!', 'Туз эйоле...', 'Нету туза'];
 
 // Колода на раздачу. В начале игры полностью случайная; потом пары из прошлых взяток
@@ -169,12 +192,41 @@ function deal(r, mode) {
       if (mode === 'updown') { if (need) r.hands[s].push(d.shift()); if (need > 1) r.hands[s].push(d.pop()); }
       else r.hands[s].push(...d.splice(0, Math.min(pack, need)));
     }
-  if (mode === 'trick') r.table = order.map(s => ({ seat: s, card: d.shift() }));
   r.fromDeal = mode === 'trick';
   r.choice = pickOne(CHOICE[mode]);
-  r.phase = 'bid';
-  r.turn = r.chooser;
   say(r, `${nameOf(r, r.chooser)}: раздача ${MODES[mode].name}`);
+  if (mode === 'trick') layTrick(r, order.map(s => ({ seat: s, card: d.shift() })));
+  else { r.phase = 'bid'; r.turn = r.chooser; }
+}
+// «на взятку»: четыре карты ложатся на стол по одной, потом начинается хваление
+function layTrick(r, cards) {
+  const table = r.table = [cards.shift()];
+  r.phase = 'laying';
+  r.turn = null;
+  const step = () => {
+    if (r.phase !== 'laying' || r.table !== table) return;
+    if (cards.length) table.push(cards.shift());
+    if (cards.length) setTimeout(step, TRICK_MS);
+    else { r.phase = 'bid'; r.turn = r.chooser; }
+    broadcast(r);
+  };
+  setTimeout(step, TRICK_MS);
+}
+
+// «скинуться на тузы»: пары случайные, перед игрой на столе лежат тузы — у напарников одного цвета
+function showAces(r) {
+  const red = crypto.randomInt(2); // какой паре достались красные
+  const aces = [['AH', 'AD'], ['AS', 'AC']];
+  const table = r.table = [0, 1, 2, 3].map(s => ({ seat: s, card: aces[(s + red) % 2][s >> 1] }));
+  r.phase = 'toss';
+  r.turn = null;
+  setTimeout(() => {
+    if (r.phase !== 'toss' || r.table !== table) return;
+    r.table = [];
+    r.phase = 'choose';
+    r.turn = r.chooser;
+    broadcast(r);
+  }, TOSS_MS);
 }
 
 function afterBid(r) {
@@ -190,7 +242,7 @@ function afterBid(r) {
   r.phase = 'dispute';
   r.turn = null;
   r.dispute.stage = 1;
-  const last = r.dispute.rows.some(x => x.low !== null) ? 2 : 1;
+  const last = 1 + Math.max(0, ...r.dispute.rows.map(x => (x.low ? Math.max(1, x.low.length) : 0))); // туз, потом по одной карте
   const step = () => {
     if (r.phase !== 'dispute') return;
     if (r.dispute.stage < last) { r.dispute.stage++; setTimeout(step, PAUSE); }
@@ -259,7 +311,7 @@ function endMatch(r) {
 
 // ---------- нечистая игра ----------
 const GESTURE_MS = { wink: 350, roll: 350, nose: 1800 }, CATCH_MS = 2000;
-const inHand = r => ['bid', 'dispute', 'trump', 'play', 'trickEnd'].includes(r.phase);
+const inHand = r => ['laying', 'bid', 'dispute', 'trump', 'play', 'trickEnd'].includes(r.phase);
 
 function gesture(r, seat, kind) {
   const p = r.seats[seat];
@@ -302,7 +354,7 @@ function botCheat(r) {
   }, 5000 + crypto.randomInt(9000));
 }
 
-const ITEM_COUNT = 10, USE_MS = 1800, CHEERS_MS = 2000, CLINK_MS = 900;
+const ITEM_COUNT = 10, USE_MS = 1800, CHEERS_MS = 3000, CLINK_MS = 900;
 const isDrink = item => item >= 0 && item <= 4; // дальше снеки и пепельница
 const CHAT_MAX = 80, CHAT_MS = 6000;
 const PORTIONS = 10, REFILL_MS = 3000; // за 10 подходов порция кончается, потом появляется новая
@@ -317,7 +369,7 @@ function useItem(r, seat) {
   if (!leftOf(p)) return null; // порция кончилась, новую ещё несут
   if (!isDrink(p.item)) { consumeNow(r, p); return null; }
   if (r.toast) { if (!r.toast.seats.includes(seat)) r.toast.seats.push(seat); return null; }
-  r.toast = { seats: [seat] }; // 2 секунды, чтобы кто-то присоединился
+  r.toast = { seats: [seat] }; // 3 секунды, чтобы кто-то присоединился
   setTimeout(() => endToast(r), CHEERS_MS);
   r.seats.forEach((q, s) => {
     if (s === seat || !q.bot || !isDrink(q.item) || crypto.randomInt(100) >= (p.bot ? 30 : 55)) return;
@@ -364,12 +416,24 @@ function botsWatch(r, seat) {
 }
 
 const LOOK_SIZES = { g: 2, skin: 6, hair: 8, eyes: 6, brows: 5, mouth: 5, beard: 5, mus: 4, style: 9, hat: 11, glasses: 5 };
-const cleanLook = l => Object.fromEntries(Object.entries(LOOK_SIZES).map(([k, n]) => [k, l && Number.isInteger(l[k]) && l[k] >= 0 && l[k] < n ? l[k] : 0]));
+// своё фото: небольшой JPEG в виде data-ссылки, ничего другого не принимаем
+const validPhoto = p => typeof p === 'string' && p.length <= 16000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(p);
+const cleanLook = l => {
+  const out = Object.fromEntries(Object.entries(LOOK_SIZES).map(([k, n]) => [k, l && Number.isInteger(l[k]) && l[k] >= 0 && l[k] < n ? l[k] : 0]));
+  if (l && validPhoto(l.photo)) {
+    out.photo = l.photo;
+    if (Number.isInteger(l.gap) && l.gap >= -5 && l.gap <= 20) out.gap = l.gap; // разъезд глаз на фото
+  }
+  return out;
+};
 function randomLook() {
   const any = n => crypto.randomInt(n), rare = n => (crypto.randomInt(3) ? 0 : any(n)), g = any(2);
   return { g, skin: any(6), hair: any(8), eyes: any(6), brows: any(5), mouth: any(5), beard: g ? 0 : rare(5), mus: g ? 0 : rare(4),
     style: g ? 1 + any(6) : [0, 0, 1, 3, 7, 8][any(6)], hat: rare(11), glasses: rare(5) };
 }
+
+const newBot = i => ({ name: 'Бот ' + (i + 1), bot: true, look: randomLook(), item: crypto.randomInt(ITEM_COUNT) });
+const cleanDecor = d => Object.fromEntries(['table', 'face'].map(k => [k, d && Number.isInteger(d[k]) && d[k] >= 0 && d[k] < 20 ? d[k] : 0]));
 
 // Одно действие игрока. Возвращает текст ошибки или null.
 function act(r, seat, a) {
@@ -382,11 +446,24 @@ function act(r, seat, a) {
   if (a.type === 'bot' && r.phase === 'lobby') {
     if (!p.host) return 'Только создатель комнаты';
     const i = r.seats.indexOf(null);
-    if (i >= 0) {
-      r.seats[i] = { name: 'Бот ' + (i + 1), bot: true, look: randomLook(), item: crypto.randomInt(ITEM_COUNT) };
+    if (i >= 0) r.seats[i] = newBot(i);
+    return null;
+  }
+  // долгое нажатие на место: пустое — посадить бота, бот — убрать, игрок — выкинуть из комнаты
+  if (a.type === 'hold' && r.phase === 'lobby') {
+    if (!p.host) return 'Только создатель комнаты';
+    const i = a.seat;
+    if (![0, 1, 2, 3].includes(i) || i === seat) return null;
+    const q = r.seats[i];
+    if (!q) r.seats[i] = newBot(i);
+    else {
+      r.seats[i] = null;
+      for (const res of q.streams || []) { res.write('data: {"kicked":true}\n\n'); res.end(); }
     }
     return null;
   }
+  if (a.type === 'toss' && r.phase === 'lobby') { if (!p.host) return 'Только создатель комнаты'; r.toss = !!a.value; return null; }
+  if (a.type === 'decor' && r.phase === 'lobby') { if (!p.host) return 'Стол и колоду выбирает создатель комнаты'; r.decor = cleanDecor({ ...r.decor, ...a.decor }); return null; }
   if (a.type === 'strict' && r.phase === 'lobby' && p.host) { r.strict = !!a.value; return null; }
   if (a.type === 'cheat' && r.phase === 'lobby' && p.host) { r.cheat = !!a.value; return null; }
   if (a.type === 'look' && r.phase === 'lobby') { p.look = cleanLook(a.look); return null; }
@@ -413,8 +490,11 @@ function act(r, seat, a) {
   if (a.type === 'start' && r.phase === 'lobby') {
     if (!p.host) return 'Только создатель комнаты';
     if (r.seats.includes(null)) return 'Нужно 4 игрока';
-    if (a.byAces) drawTeams(r);
-    startMatch(r); return null;
+    const toss = a.byAces ?? r.toss;
+    if (toss) drawTeams(r);
+    startMatch(r);
+    if (toss) showAces(r);
+    return null;
   }
   if (a.type === 'nextHand' && r.phase === 'handEnd') {
     r.dealer = r.chooser; r.chooser = next(r.dealer); prepare(r); return null;
@@ -429,7 +509,7 @@ function act(r, seat, a) {
     const n = a.n;
     if (!Number.isInteger(n) || n < 0 || n > maxTrumps(r.hands[seat])) return 'Столько козырей у вас нет';
     r.bids[seat] = n;
-    r.says[seat] = bidPhrase(n);
+    r.says[seat] = bidPhrase(n, r.hands[seat].length);
     say(r, `${p.name}: ${n || 'пас'}`);
     afterBid(r); return null;
   }
@@ -502,7 +582,7 @@ function scheduleBot(r) {
 function view(r, seat) {
   const game = r.phase !== 'lobby';
   return {
-    code: r.code, phase: r.phase, you: seat, host: !!r.seats[seat].host, strict: r.strict, private: !!r.private, cheat: r.cheat, log: r.log,
+    code: r.code, phase: r.phase, you: seat, host: !!r.seats[seat].host, strict: r.strict, private: !!r.private, toss: !!r.toss, decor: r.decor || null, cheat: r.cheat, log: r.log,
     seats: r.seats.map(p => p && { name: p.name, look: cleanLook(p.look), gesture: p.gesture || null, gestureMs: p.gesture ? Date.now() - p.gestureAt : 0, item: p.item >= 0 ? p.item : -1, left: leftOf(p), chat: p.chat && Date.now() - p.chat.at < CHAT_MS ? p.chat.text : null, goats: p.goats || 0,
       using: p.usedAt && Date.now() - p.usedAt < USE_MS ? Date.now() - p.usedAt : null, online: p.bot || !!(p.streams && p.streams.size) }),
     ...(game && {
@@ -554,7 +634,7 @@ function api(url, body, res) {
     if (url === '/api/create' && rooms.size >= 500) return json(res, 503, { error: 'Слишком много комнат' });
     const r = url === '/api/create' ? newRoom() : rooms.get(String(body.room));
     if (!r) return json(res, 404, { error: 'Комната не найдена' });
-    if (url === '/api/create') r.private = body.private === true;
+    if (url === '/api/create') { r.private = body.private === true; r.decor = cleanDecor(body.decor); }
     const i = r.seats.indexOf(null);
     if (i < 0 || r.phase !== 'lobby') return json(res, 409, { error: 'Комната занята' });
     const token = crypto.randomBytes(16).toString('hex');
@@ -592,7 +672,7 @@ function handle(req, res) {
   }
   if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
     let raw = '';
-    req.on('data', c => { raw += c; if (raw.length > 2000) req.destroy(); });
+    req.on('data', c => { raw += c; if (raw.length > 24000) req.destroy(); });
     req.on('end', () => {
       let body;
       try { body = JSON.parse(raw); } catch { return json(res, 400, { error: 'Ошибка запроса' }); }
