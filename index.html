@@ -30,7 +30,8 @@ button:disabled{opacity:.4}
 .mine .who{width:56px}.mine .av{width:51px;height:56px}
 .mine button{padding:2px;font-size:calc(12px*var(--fs,1));width:56px;height:48px;line-height:1.1}
 .mine .sign{font-size:calc(9.500px*var(--fs,1))}.sign i{display:block;font-style:normal;font-size:calc(17px*var(--fs,1))}
-.mine{gap:4px}
+.mine{gap:3px}
+.table>.mine .sign{width:48px}.table>.mine .food{width:44px}.table>.mine .catch{width:56px}.table>.mine .who{width:52px}
 .mine .catch{width:62px;font-size:calc(11px*var(--fs,1))}
 .mine .food{width:48px;font-size:calc(24px*var(--fs,1));display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.food svg{width:38px;height:38px;pointer-events:none}
 .catch{background:#d63b2f;color:#fff}
@@ -232,13 +233,17 @@ body.light .panelwrap .bids button{background:#f2c14e;color:#222}
 .file input{position:absolute;inset:0;opacity:0;width:100%!important;height:100%;margin:0;padding:0;cursor:pointer}
 body.light .file{background:#fff6e6e6;color:#2a1a0c;box-shadow:0 0 0 1px #8a5a2a55}
 .stage{touch-action:none;cursor:move;user-select:none;-webkit-user-select:none}.stage .av{width:min(250px,100%);height:auto;aspect-ratio:100/112;margin:0 auto}
+.stage .av{width:min(200px,100%)!important}.card-sheet:has(.stage){touch-action:pan-y}
+.brows{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}.brows .chip{width:auto;margin:0;padding:5px 8px;font-size:calc(12px*var(--fs,1))}.brows .swatch{width:28px;height:28px;margin:0;padding:0;border-radius:50%}.brows .sel{outline:3px solid #f3c150}
+.card-sheet .body [data-apply]{position:sticky;bottom:0;box-shadow:0 0 0 4px #2a1409}
+@media (max-height:700px){.stage .av{width:min(150px,100%)!important}.stage~p{font-size:calc(12px*var(--fs,1))}}
 .slide{display:flex;align-items:center;gap:8px;font-size:calc(13px*var(--fs,1));margin-top:6px}.slide span{width:40%;text-align:left}.slide input{flex:1;min-width:0;margin:0;padding:0;background:none}
 .card-sheet [data-apply]{margin-top:10px;width:100%;background:#f2c14e;color:#222;flex:none}.card-sheet:has([data-apply]) [data-shut]{background:#8884;color:inherit}
 .corner{display:grid;grid-template-columns:auto 30px 30px;align-items:center}.corner>.trumpbox{grid-column:1;grid-row:1}.corner>[data-full]{grid-column:1;grid-row:2}
 .corner>[data-open=settings]{grid-column:2;grid-row:1}.corner>[data-open=rules]{grid-column:3;grid-row:1}
 .table>.who:not([style*="top"]){top:134px}
 .say{text-shadow:none!important}
-.table>.mine .sign{font-size:calc(9px*min(var(--fs,1),1));letter-spacing:-.2px;padding:2px 0;overflow:hidden}.table>.mine .catch{font-size:calc(11px*min(var(--fs,1),1.05))}
+.table>.mine .sign{font-size:calc(8.200px*min(var(--fs,1),1));letter-spacing:-.3px;padding:2px 0;overflow:hidden}.table>.mine .catch{font-size:calc(11px*min(var(--fs,1),1.05))}
 </style>
 </head>
 <body>
@@ -300,11 +305,15 @@ async function readPhoto(file){
 async function editPhoto(look, edit, done){
   let img;
   try { img = await loadImage(edit.src); } catch { return error('Не удалось открыть картинку'); }
-  const e = {src: edit.src, z: edit.z || 1, x: edit.x || 0, y: edit.y || 0, a: edit.a || 0, d: edit.d ?? look.gap ?? 0};
-  const box = openSheet('Подгоните фото', `<div class="stage">${avatar({...look, photo: bakePhoto(img, e), gap: e.d}, 0, null, false, 9)}</div>
+  const e = {src: edit.src, z: edit.z || 1, x: edit.x || 0, y: edit.y || 0, a: edit.a || 0, d: look.gap ?? 0};
+  const b = {brows: look.brows, hair: look.hair, bh: look.bh || 0, nb: look.nb || 0}; // брови поверх фото
+  const box = openSheet('Подгоните фото', `<div class="stage">${avatar({...look, ...b, photo: bakePhoto(img, e), gap: e.d}, 0, null, false, 9)}</div>
     <p>Одним пальцем двигайте картинку, двумя пальцами меняйте масштаб. Совместите её глаза с глазами персонажа</p>
     <label class="slide"><span>Поворот</span><input type="range" data-turn min="-180" max="180" step="1" value="${e.a}"></label>
     <label class="slide"><span>Расстояние между глазами</span><input type="range" data-gap min="-5" max="20" step="1" value="${e.d}"></label>
+    <label class="slide"><span>Высота бровей</span><input type="range" data-bh min="-8" max="8" step="1" value="${-b.bh}"></label>
+    <div class="brows">${['Без бровей', ...OPT.brows.names].map((n, i) => `<button class="pick chip" data-shape="${i - 1}">${n}</button>`).join('')}</div>
+    <div class="brows">${OPT.hair.colors.map((c, i) => `<button class="swatch" data-color="${i}" style="background:${c}" aria-label="Цвет бровей ${i + 1}"></button>`).join('')}</div>
     <button class="opt" data-apply>Готово</button>`);
   const stage = box.querySelector('.stage'), svg = stage.querySelector('svg'), pic = stage.querySelector('image');
   const draw = () => { // пока двигают, показываем исходник, чтобы не терять резкость
@@ -349,11 +358,20 @@ async function editPhoto(look, edit, done){
     e.d = +ev.target.value;
     stage.querySelectorAll('[data-eye]').forEach(g => g.setAttribute('transform', `translate(${g.dataset.eye * e.d} 0)`));
   };
+  const brows = () => { // перерисовать брови и отметить выбранное
+    stage.querySelectorAll('[data-brow]').forEach(p => { for (const [k, v] of Object.entries(browAttrs(b, +p.dataset.brow, false, true))) p.setAttribute(k, v); });
+    box.querySelectorAll('[data-shape]').forEach(x => x.classList.toggle('sel', +x.dataset.shape === (b.nb ? -1 : b.brows)));
+    box.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('sel', +x.dataset.color === b.hair));
+  };
+  box.querySelector('[data-bh]').oninput = ev => { b.bh = -ev.target.value || 0; brows(); }; // ползунок вправо — брови выше
+  box.querySelectorAll('[data-shape]').forEach(x => x.onclick = () => { const i = +x.dataset.shape; b.nb = i < 0 ? 1 : 0; if (i >= 0) b.brows = i; brows(); });
+  box.querySelectorAll('[data-color]').forEach(x => x.onclick = () => { b.hair = +x.dataset.color; brows(); });
+  brows();
   draw();
   box.querySelector('[data-apply]').onclick = () => {
     try { localStorage.setItem('kozelPhoto', JSON.stringify(e)); } catch {}
     box.remove();
-    done(bakePhoto(img, e), e.d);
+    done({photo: bakePhoto(img, e), gap: e.d, ...b});
   };
 }
 const fullLook = l => {
@@ -361,6 +379,8 @@ const fullLook = l => {
   if (l && validPhoto(l.photo)) {
     out.photo = l.photo;
     if (Number.isInteger(l.gap) && l.gap >= -5 && l.gap <= 20) out.gap = l.gap; // разъезд глаз на фото
+    if (Number.isInteger(l.bh) && l.bh >= -8 && l.bh <= 8) out.bh = l.bh; // высота бровей на фото
+    if (l.nb === 1) out.nb = 1; // без бровей поверх фото
   }
   return out;
 };
@@ -399,8 +419,8 @@ function bindCtor(box, look, onChange){
       if (lookTab === 'g') { if (next.g) Object.assign(next, {beard:0, mus:0, style:3}); else next.style = 0; }
       set(next);
     });
-    box.querySelector('[data-dice]').onclick = () => set(cur.photo ? {...randomChar(), photo: cur.photo, gap: cur.gap} : randomChar());
-    const adjust = edit => editPhoto(cur, edit, (photo, gap) => set({...cur, photo, gap}));
+    box.querySelector('[data-dice]').onclick = () => set(cur.photo ? {...randomChar(), photo: cur.photo, gap: cur.gap, bh: cur.bh, nb: cur.nb} : randomChar());
+    const adjust = edit => editPhoto(cur, edit, photo => set({...cur, ...photo}));
     box.querySelector('[data-file]').onchange = async e => {
       const file = e.target.files[0];
       e.target.value = '';
@@ -490,6 +510,11 @@ const phaseOf = (sec, shift) => `style="animation-delay:-${((Date.now() / 1000 +
 function scratch(ms, skin){
   return `<g class="sip" style="animation-delay:-${ms}ms"><g class="itch"><path d="M63 68L53 55" stroke="rgba(110,50,25,.45)" stroke-width="6.500" stroke-linecap="round"/><path d="M63 68L53 55" stroke="${skin}" stroke-width="5" stroke-linecap="round"/><ellipse cx="66" cy="73" rx="8" ry="9" fill="${skin}" stroke="rgba(110,50,25,.45)"/></g></g>`;
 }
+const BROWS = ['M31 34q6-3 12 0M57 34q6-3 12 0','M30 34q7-4 14 0M56 34q7-4 14 0','M31 34q6-2 12 0M57 34q6-2 12 0','M30 36q6-10 14-3M56 33q8-7 14 3','M31 31l12 5M69 31l-12 5'];
+// одна бровь (side: 0 левая, 1 правая); на своём фото можно менять высоту
+const browAttrs = (L, side, up, photo) => ({d: BROWS[L.brows].match(/M[^M]+/g)[side], stroke: L.hair === 5 ? '#a8a296' : OPT.hair.colors[L.hair], 'stroke-width': [2.200,4.500,1.200,2,3][L.brows],
+  transform: `translate(0 ${(photo ? L.bh || 0 : 0) - (up ? 7 : 0)})`, display: photo && L.nb && !up ? 'none' : 'inline'});
+const browSvg = (L, side, up, photo) => `<path data-brow="${side}" ${Object.entries(browAttrs(L, side, up, photo)).map(([k, v]) => `${k}="${v}"`).join(' ')} fill="none" stroke-linecap="round"/>`;
 function avatar(look, team, gesture, cards, seat = 0, using = null, item = 0, mirror = false, gestureMs = 0, left = 10){
   const L = fullLook(look), girl = L.g === 1;
   const hair = OPT.hair.colors[L.hair], skin = OPT.skin.colors[L.skin], iris = OPT.eyes.colors[L.eyes];
@@ -557,13 +582,14 @@ function avatar(look, team, gesture, cards, seat = 0, using = null, item = 0, mi
   const nose = gesture === 'nose', raised = nose || using !== null;
   const drink = () => nose ? scratch(gestureMs, skin) : consume(item, using, skin, left);
   const paws = !raised ? hand(30, 1) + hand(70, -1) : mirror ? hand(70, -1) + `<g transform="translate(100 0) scale(-1 1)">${drink()}</g>` : hand(30, 1) + drink();
+  const raise = [gesture === 'browL', gesture === 'browR'];
   if (L.photo) { // своё фото вместо головы; глаза, руки, карты и еда остаются поверх
     const clip = 'ph' + ++photoN;
     return `<svg class="av" viewBox="0 0 100 112" aria-hidden="true"><clipPath id="${clip}"><circle cx="50" cy="54" r="48"/></clipPath>
       <g clip-path="url(#${clip})"><image href="${L.photo}" x="2" y="6" width="96" height="96" preserveAspectRatio="none"/></g>
       <circle cx="50" cy="54" r="48" fill="none" stroke="${shirt}" stroke-width="3"/>
-      <g data-eye="-1" transform="translate(${-(L.gap || 0)} 0)">${gesture === 'wink' ? shut(37) : eye(37)}</g>
-      <g data-eye="1" transform="translate(${L.gap || 0} 0)">${eye(63)}</g>${fan}${paws}</svg>`;
+      <g data-eye="-1" transform="translate(${-(L.gap || 0)} 0)">${gesture === 'wink' ? shut(37) : eye(37)}${browSvg(L, 0, raise[0], true)}</g>
+      <g data-eye="1" transform="translate(${L.gap || 0} 0)">${eye(63)}${browSvg(L, 1, raise[1], true)}</g>${fan}${paws}</svg>`;
   }
   return `<svg class="av" viewBox="0 0 100 112" aria-hidden="true">
     <circle cx="50" cy="54" r="48" fill="#cfe8e4" opacity=".16"/>
@@ -574,11 +600,10 @@ function avatar(look, team, gesture, cards, seat = 0, using = null, item = 0, mi
     ${[24,76].map(x => `<ellipse cx="${x}" cy="47" rx="5" ry="7" fill="${skin}" stroke="${soft}" stroke-width=".6"/>`).join('')}
     <path d="M24 40C24 10 76 10 76 40C77 60 62 71 50 71S23 60 24 40z" fill="${skin}" stroke="${soft}" stroke-width=".8"/>
     ${top ? `<path d="${top}" fill="${hair}" stroke="${line}" stroke-width=".7"/>` : ''}
-    <path d="${['M31 34q6-3 12 0M57 34q6-3 12 0','M30 34q7-4 14 0M56 34q7-4 14 0','M31 34q6-2 12 0M57 34q6-2 12 0','M30 36q6-10 14-3M56 33q8-7 14 3','M31 31l12 5M69 31l-12 5'][L.brows]}" fill="none" stroke="${L.hair === 5 ? '#a8a296' : hair}" stroke-width="${[2.200,4.500,1.200,2,3][L.brows]}" stroke-linecap="round"/>
-    ${gesture === 'wink' ? shut(37) : eye(37)}${eye(63)}
+    ${[0, 1].map(i => raise[i] ? '' : browSvg(L, i, false)).join('')}    ${gesture === 'wink' ? shut(37) : eye(37)}${eye(63)}
     ${[30,70].map(x => `<ellipse cx="${x}" cy="56" rx="5.500" ry="3.200" fill="#f0706a" opacity=".3"/>`).join('')}
     <path d="M51 51l-2 4h2.500" fill="none" stroke="${soft}" stroke-width="1.400" stroke-linecap="round"/>
-    ${beard}${mouth}${mustache}${glasses}${hat}${fan}${paws}</svg>`;
+    ${beard}${mouth}${mustache}${glasses}${hat}${[0, 1].map(i => raise[i] ? browSvg(L, i, true) : '').join('')}${fan}${paws}</svg>`;
 }
 // Колоды: все рисунки свои, в духе классических. У каждой колоды своя рубашка.
 const range = n => Array.from({length:n}, (_, i) => i);
@@ -1385,7 +1410,7 @@ function render(force){
         const away = p.item !== 6 && (p.using !== null || clinking), stays = away ? onTable(p.item, p.left) : null;
         return `<div class="item i${i} ${away && stays === null ? 'taken' : ''} ${!p.left && p.using === null ? 'gone' : ''} ${S.toast.includes(at(i)) ? 'ready' : ''} ${p.using !== null && p.item === 6 ? 'smoking' : ''}" style="--t:-${(Date.now() / 1000 % 2.600).toFixed(2)}s" >${stays === null ? itemSvg(p.item, p.left / 10) : `<svg viewBox="0 0 40 40">${stays}</svg>`}</div>`;
       }).join('') : ''}${S.cheat && S.clink ? [0,1,2,3].filter(i => S.clink.seats.includes(at(i))).map(i => `<div class="clink c${i}" style="animation-delay:-${S.clink.ms}ms">${S.seats[at(i)].item === 0 ? `<svg viewBox="0 0 40 40">${COFFEE.cup(1)}</svg>` : itemSvg(S.seats[at(i)].item)}</div>`).join('') + `<div class="boom" style="animation-delay:-${S.clink.ms}ms">Дзынь! 🥂</div>` : ''}</div>
-      ${who(at(3), 'right')}<div class="mine">${S.cheat ? '<button class="alt sign" data-sign="wink"><i>😉</i>Подмигнуть</button><button class="alt sign" data-sign="roll"><i>🙄</i>Глаза вверх</button><button class="alt sign" data-sign="nose"><i>👃</i>Почесать нос</button>' : ''}${who(S.you, 'me')}${S.cheat ? `<button class="alt food" data-food aria-label="${S.seats[S.you].item < 0 ? 'Выбрать еду' : ITEMS[S.seats[S.you].item].name}">${S.seats[S.you].item < 0 ? '🍽️' : itemSvg(S.seats[S.you].item)}</button><button class="catch" data-catch>Спалить!</button>` : ''}</div>${piles}</div>
+      ${who(at(3), 'right')}<div class="mine">${S.cheat ? '<button class="alt sign" data-sign="wink"><i>😉</i>Подмигнуть</button><button class="alt sign" data-sign="roll"><i>🙄</i>Глаза вверх</button><button class="alt sign" data-sign="nose"><i>👃</i>Почесать нос</button><button class="alt sign" data-sign="brow"><i>🤨</i>Поднять бровь</button>' : ''}${who(S.you, 'me')}${S.cheat ? `<button class="alt food" data-food aria-label="${S.seats[S.you].item < 0 ? 'Выбрать еду' : ITEMS[S.seats[S.you].item].name}">${S.seats[S.you].item < 0 ? '🍽️' : itemSvg(S.seats[S.you].item)}</button><button class="catch" data-catch>Спалить!</button>` : ''}</div>${piles}</div>
     </div>
     <div class="zside">
       <div class="panelwrap"><div class="panel">${panel()}</div></div>
@@ -1637,6 +1662,9 @@ const WORDS = `
 Подмигнуть|Підморгнути|Wink
 Глаза вверх|Очі вгору|Eyes up
 Почесать нос|Почухати ніс|Scratch nose
+Поднять бровь|Підняти брову|Raise brow
+Высота бровей|Висота брів|Brow height
+Без бровей|Без брів|No brows
 Выбрать еду|Обрати їжу|Choose food
 Спалить!|Спалити!|Caught you!
 Сообщение за стол…|Повідомлення за стіл…|Message to the table…

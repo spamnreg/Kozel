@@ -310,7 +310,7 @@ function endMatch(r) {
 }
 
 // ---------- нечистая игра ----------
-const GESTURE_MS = { wink: 350, roll: 350, nose: 1800 }, CATCH_MS = 2000;
+const GESTURE_MS = { wink: 350, roll: 350, nose: 1800, brow: 350 }, CATCH_MS = 2000;
 const inHand = r => ['laying', 'bid', 'dispute', 'trump', 'play', 'trickEnd'].includes(r.phase);
 
 function gesture(r, seat, kind) {
@@ -319,7 +319,7 @@ function gesture(r, seat, kind) {
   if (!Object.keys(GESTURE_MS).includes(kind)) return 'Неизвестный знак';
   if (Date.now() - (p.gestureAt || 0) < 3000) return 'Не так часто';
   p.gestureAt = Date.now();
-  p.gesture = kind;
+  p.gesture = kind === 'brow' ? (crypto.randomInt(2) ? 'browL' : 'browR') : kind; // какая бровь — решает случай
   r.gestures.push({ seat, at: p.gestureAt, caught: false });
   setTimeout(() => { p.gesture = null; broadcast(r); }, GESTURE_MS[kind]);
   return null;
@@ -349,7 +349,7 @@ function botCheat(r) {
     const bots = [0, 1, 2, 3].filter(s => r.seats[s].bot);
     if (!bots.length || !inHand(r)) return;
     const s = bots[crypto.randomInt(bots.length)];
-    if (gesture(r, s, Object.keys(GESTURE_MS)[crypto.randomInt(3)])) return;
+    if (gesture(r, s, Object.keys(GESTURE_MS)[crypto.randomInt(4)])) return;
     broadcast(r);
   }, 5000 + crypto.randomInt(9000));
 }
@@ -423,6 +423,8 @@ const cleanLook = l => {
   if (l && validPhoto(l.photo)) {
     out.photo = l.photo;
     if (Number.isInteger(l.gap) && l.gap >= -5 && l.gap <= 20) out.gap = l.gap; // разъезд глаз на фото
+    if (Number.isInteger(l.bh) && l.bh >= -8 && l.bh <= 8) out.bh = l.bh; // высота бровей на фото
+    if (l.nb === 1) out.nb = 1; // без бровей поверх фото
   }
   return out;
 };
