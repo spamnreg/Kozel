@@ -241,7 +241,12 @@ body.light .file{background:#fff6e6e6;color:#2a1a0c;box-shadow:0 0 0 1px #8a5a2a
 .brows{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}.brows .chip{width:auto;margin:0;padding:5px 8px;font-size:calc(12px*var(--fs,1))}.brows .swatch{width:28px;height:28px;margin:0;padding:0;border-radius:50%}.brows .sel{outline:3px solid #f3c150}
 .card-sheet .body [data-apply]{position:sticky;bottom:0;box-shadow:0 0 0 4px #2a1409}
 @media (max-height:700px){.stage .av{width:min(150px,100%)!important}.stage~p{font-size:calc(12px*var(--fs,1))}}
-.card.sly{outline:3px dashed #e0352b;outline-offset:-1px;position:relative}.card.sly::after{content:"😈";position:absolute;right:1px;bottom:1px;font-size:14px;line-height:1}
+.card.sly{outline:3px solid #c21fc9;outline-offset:-1px;position:relative;box-shadow:0 0 9px 2px #e23bea}.card.sly::before{content:"";position:absolute;inset:0;background:#d63be05c;border-radius:inherit;pointer-events:none;z-index:1}.card.sly::after{z-index:2;content:"😈";position:absolute;right:1px;bottom:1px;font-size:14px;line-height:1}
+.busted{position:absolute;z-index:12;top:14px;width:max-content;max-width:150px;background:#c81e1e;color:#fff;border:2px solid #fff;border-radius:10px;padding:4px 8px;line-height:1.25;text-align:center;box-shadow:0 3px 10px #0009;pointer-events:none;animation:busted .35s ease-out}
+.busted b{display:block;font-size:calc(14px*var(--fs,1));color:#fff;white-space:nowrap}.busted span{display:block;font-size:calc(11px*var(--fs,1));font-weight:600}
+.busted.b-left{left:0}.busted.b-right{right:0}.busted.b-top{left:50%;translate:-50% 0}.busted.b-me{left:50%;translate:-50% 0;top:auto;bottom:100%}
+@keyframes busted{from{scale:1.8;opacity:0}}
+.slyhint{display:block;color:#f59bfa;font-weight:600}
 #dealfx{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}#dealfx>div{position:absolute;left:0;top:0;opacity:0}#dealfx img{position:absolute;width:100%;height:100%;border-radius:3px;box-shadow:0 1px 4px #0008}
 .game .hand{transition:opacity .25s}body.dealing .game .hand{opacity:0;pointer-events:none}
 .slide{display:flex;align-items:center;gap:8px;font-size:calc(13px*var(--fs,1));margin-top:6px}.slide span{width:40%;text-align:left}.slide input{flex:1;min-width:0;margin:0;padding:0;background:none}
@@ -947,7 +952,7 @@ function who(s, area){
   const role = [s === S.dealer ? 'сдаёт' : '', s === S.caller && S.trump ? 'хвалил' : ''].filter(Boolean).join(', ');
   return `<div class="who t${s % 2} ${S.turn === s ? 'turn' : ''}" data-at="${s}" style="grid-area:${area}">${avatar(p.look, s % 2, p.gesture, area !== 'me' && S.counts[s] > 0, s, S.cheat ? p.using : null, p.item, area !== 'me', p.gestureMs, p.left)}
     <b>${esc(p.name)}${p.online ? '' : ' ⚠️'}${area === 'me' ? '' : ' · ' + S.counts[s]}</b>
-    <small>${role}</small>${goatBadge(p.goats)}${bubble(s, area)}</div>`;
+    <small>${role}</small>${goatBadge(p.goats)}${bubble(s, area)}${p.busted ? `<div class="busted b-${area}" role="alert"><b>🚨 Шулер! +2</b><span>${esc(p.busted)}</span></div>` : ''}</div>`;
 }
 
 function lobby(){
@@ -959,9 +964,9 @@ function lobby(){
     <div class="panel" id="ctor"></div>`, `<div class="panel">${facePicker(locked)}</div>
     <div class="panel">${tablePicker(locked)}${S.host ? '' : '<small>Колоду и стол выбирает создатель комнаты</small>'}</div>
     ${S.host ? `<div class="panel row opts2">
-      <label><input type="checkbox" id="strict" ${S.strict ? 'checked' : ''}> Ходить в масть</label>
+      <label><input type="checkbox" id="strict" ${S.strict || S.cheat ? 'checked' : ''} ${S.cheat ? 'disabled' : ''}> Ходить в масть</label>
       <label><input type="checkbox" id="cheat" ${S.cheat ? 'checked' : ''}> Нечистая игра</label></div>`
-    : `<div class="panel">${S.strict ? 'В масть ходить обязательно' : 'Ходить можно любой картой'}${S.cheat ? ' · нечистая игра' : ''}</div>`}
+    : `<div class="panel">${S.strict || S.cheat ? 'В масть ходить обязательно' : 'Ходить можно любой картой'}${S.cheat ? ' · нечистая игра' : ''}</div>`}
     <div class="panel"><div class="seats">${seat(0)}${seat(1)}${seat(2)}${seat(3)}</div>
       <small>${S.host ? 'Нажмите — сесть. Долгое нажатие — посадить бота или убрать' : 'Нажмите на свободное место, чтобы пересесть'}</small></div>
     <label class="private toss"><input type="checkbox" id="toss" ${S.toss ? 'checked' : ''} ${locked}> Скинуться на тузы</label>
@@ -1001,7 +1006,7 @@ function panel(){
   if (S.phase === 'trump') return mine
     ? `<p>Назовите козырь</p><div class="row">${S.options.map(s => `<button data-trump="${s}">${SYM[s]} ${SUIT[s]}</button>`).join('')}</div>`
     : `Козырь называет ${name(S.turn)}`;
-  if (S.phase === 'play') return mine ? '<b>Ваш ход</b>' : `Ходит ${name(S.turn)}`;
+  if (S.phase === 'play') return mine ? `<b>Ваш ход</b>${S.sly.length ? '<small class="slyhint">Розовые карты — мухлёж</small>' : ''}` : `Ходит ${name(S.turn)}`;
   if (S.phase === 'dispute') return '<b>Идёт спор…</b>';
   if (S.phase === 'trickEnd') return `Взятку берёт ${name(S.winner)}`;
   const a = S.you % 2, r = S.result;
@@ -1656,6 +1661,12 @@ const WORDS = `
 пас|пас|pass
 Назовите козырь|Назвіть козир|Name the trump
 Ваш ход|Ваш хід|Your turn
+Розовые карты — мухлёж|Рожеві карти — махлювання|Pink cards are cheating
+🚨 Шулер! +2|🚨 Шулер! +2|🚨 Cheater! +2
+Знак: подмигивание|Знак: підморгування|Signal: wink
+Знак: глаза вверх|Знак: очі вгору|Signal: eyes up
+Знак: почесать нос|Знак: почухати ніс|Signal: nose scratch
+Знак: поднятая бровь|Знак: піднята брова|Signal: raised brow
 Идёт спор…|Триває суперечка…|Settling the tie…
 Мы|Ми|Us
 Они|Вони|Them
@@ -1820,6 +1831,8 @@ const RULES_TR = [
   [/^больше всех: (\d+)$/, n => `найбільше: ${n}`, n => `most trumps: ${n}`],
   [/^(.+): раздача (.+)$/, (n, d, t) => `${n}: роздача ${t(d)}`, (n, d, t) => `${n}: deal ${t(d)}`],
   [/^(.+) против: (.+)$/, (a, b, t) => `${t(a)} проти: ${t(b)}`, (a, b, t) => `${t(a)} vs ${t(b)}`],
+  [/^Не кладёт козырь, а он есть: (\S+)(.)$/, (r, s) => `Не кладе козир, а він є: ${r}${s}`, (r, s, t) => `Withheld a trump, but had ${t(r)}${s}`],
+  [/^Бьёт козырем (\S+)(.), а масть есть: (\S+)(.)$/, (a, b, c, d) => `Бʼє козирем ${a}${b}, а масть є: ${c}${d}`, (a, b, c, d, t) => `Trumped with ${t(a)}${b} while holding ${t(c)}${d}`],
   [/^Взятку берёт (.+): (\S+)(.)$/, (n, r, s, t) => `Взятку бере ${n}: ${r}${s}`, (n, r, s, t) => `${n} takes the trick: ${t(r)}${s}`],
   [/^Взятку берёт (.+)$/, n => `Взятку бере ${n}`, n => `${n} takes the trick`],
   [/^(.+) спалил мухлёж: (.+)! \+2 балла$/, (a, b) => `${a} спалив махлювання: ${b}! +2 бали`, (a, b) => `${a} caught ${b} cheating! +2 points`],
@@ -1988,7 +2001,7 @@ const RULES_TEXT = {
     ['Штрафы', 'Проигравшие получают: 30–59 очков — 2 балла, 15–29 — 3, 1–14 — 4, ни одного — 6. Если проиграли те, кто хвалил, ещё +1.'],
     ['Яйца', '60 на 60: баллы не пишутся, следующая игра стоит вдвое.'],
     ['Конец партии', 'Команда, набравшая 12 баллов, проиграла. Это козлы.'],
-    ['Нечистая игра', 'Напарнику можно подать знак. Если соперник успел за 2 секунды нажать «Спалить», вашей команде +2 балла. Можно мухлевать: побить козырем, хотя масть есть (такие карты помечены 😈). Когда вы потом положите эту масть, соперники могут спалить вас, пока не собрана взятка (и не меньше 4 секунд) — тогда +2 балла вашей команде.']]],
+    ['Нечистая игра', 'Напарнику можно подать знак. Если соперник успел за 2 секунды нажать «Спалить», вашей команде +2 балла. Можно мухлевать: побить козырем, хотя масть есть, или не положить козырь, когда ходят козырем (такие карты розовые, с 😈). Когда вы потом покажете ту масть или козырь, соперники могут спалить вас, пока не собрана взятка (и не меньше 4 секунд) — тогда +2 балла вашей команде.']]],
   uk: ['Правила', [
     ['Гравці', 'Четверо, двоє на двоє. Напарник сидить навпроти. У колоді 36 карт.'],
     ['Старшинство', 'Від молодшої: 6, 7, 8, 9, Д, К, 10, Т. Вище за всі козирна масть, а над нею валети: ♦, ♥, ♠, ♣.'],
@@ -2000,7 +2013,7 @@ const RULES_TEXT = {
     ['Штрафи', 'Переможені отримують: 30–59 очок — 2 бали, 15–29 — 3, 1–14 — 4, жодного — 6. Якщо програли ті, хто хвалив, ще +1.'],
     ['Яйця', '60 на 60: бали не пишуться, наступна гра коштує вдвічі.'],
     ['Кінець партії', 'Команда, що набрала 12 балів, програла. Це козли.'],
-    ['Нечиста гра', 'Напарнику можна подати знак. Якщо суперник встиг за 2 секунди натиснути «Спалити», вашій команді +2 бали. Можна махлювати: побити козирем, хоч масть є (такі карти позначені 😈). Коли ви потім покладете цю масть, суперники можуть спалити вас, доки не зібрано взятку (і не менше 4 секунд) — тоді +2 бали вашій команді.']]],
+    ['Нечиста гра', 'Напарнику можна подати знак. Якщо суперник встиг за 2 секунди натиснути «Спалити», вашій команді +2 бали. Можна махлювати: побити козирем, хоч масть є, або не покласти козир, коли ходять козирем (такі карти рожеві, з 😈). Коли ви потім покажете ту масть або козир, суперники можуть спалити вас, доки не зібрано взятку (і не менше 4 секунд) — тоді +2 бали вашій команді.']]],
   en: ['Rules', [
     ['Players', 'Four, two against two. Your partner sits opposite. The deck has 36 cards.'],
     ['Card order', 'From low to high: 6, 7, 8, 9, Q, K, 10, A. The trump suit beats other suits, and the jacks beat everything: ♦, ♥, ♠, ♣.'],
@@ -2012,7 +2025,7 @@ const RULES_TEXT = {
     ['Penalties', 'The losers get: 30–59 points — 2, 15–29 — 3, 1–14 — 4, none — 6. One more if the callers lost.'],
     ['Eggs', '60 all: no penalty is written and the next deal counts double.'],
     ['End of match', 'The team that reaches 12 penalty points loses. They are the goats.'],
-    ['Cheating', 'You may signal your partner. If an opponent presses “Caught you!” within 2 seconds, your team gets +2. You may also cheat: trump a trick even though you hold the led suit (such cards are marked 😈). When you later play that suit, opponents can catch you until the trick is collected (at least 4 seconds), and your team gets +2.']]],
+    ['Cheating', 'You may signal your partner. If an opponent presses “Caught you!” within 2 seconds, your team gets +2. You may also cheat: trump a trick even though you hold the led suit, or withhold a trump when trumps are led (such cards are pink, with 😈). When you later show that suit or trump, opponents can catch you until the trick is collected (at least 4 seconds), and your team gets +2.']]],
 };
 function openRules(){
   const [title, list] = RULES_TEXT[prefs.lang] || RULES_TEXT.ru;

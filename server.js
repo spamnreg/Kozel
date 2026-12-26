@@ -38,12 +38,17 @@ function legal(hand, table, t, strict) {
   const same = hand.filter(c => group(c, t) === g);
   return same.length ? same : hand.slice();
 }
-// «мухлёж» в нечистой игре: есть масть хода, но игрок всё равно кладёт козырь
-function slyCards(hand, table, t, strict) {
-  if (!strict || !table.length) return [];
+// «мухлёж» в нечистой игре: бьют козырем, хотя есть масть хода, или не кладут козырь, когда он есть
+function slyCards(hand, table, t) {
+  if (!table.length) return [];
   const g = group(table[0].card, t);
-  return g !== 'trump' && hand.some(c => group(c, t) === g) ? hand.filter(c => isTrump(c, t)) : [];
+  if (!hand.some(c => group(c, t) === g)) return [];
+  return hand.filter(c => (g === 'trump' ? !isTrump(c, t) : isTrump(c, t)));
 }
+// в нечистой игре правило «ходить в масть» действует всегда, иначе палить было бы нечего
+const mustFollow = r => r.strict || r.cheat;
+const CAUGHT_MS = 6000; // столько висит ярлык на пойманном
+const GESTURE_NAME = { wink: 'подмигивание', roll: 'глаза вверх', nose: 'почесать нос', brow: 'поднятая бровь' };
 const SLY_MS = 4000; // столько как минимум можно спалить после того, как утаённая масть показана
 const suitCards = (hand, s) => hand.filter(c => suit(c) === s && rank(c) !== 'J');
 const jacks = hand => hand.filter(c => rank(c) === 'J').length;
@@ -244,7 +249,7 @@ function afterBid(r) {
   if (r.bids.some(b => b === null)) { r.turn = next(r.turn); return; }
   const order = [0, 1, 2, 3].map(i => (r.chooser + i) % 4);
   const res = resolveBids(r.hands, r.bids, order);
-  if (!res) { say(r, 'Все спасовали, пересдача'); prepare(r); return; }
+  if (!res) { say(r, 'Все спасовали, пересдача'); const fines = r.fines; prepare(r); r.fines = fines; return; }
   r.options = res.suits;
   r.caller = res.seat;
   r.dispute = res.dispute;
@@ -331,7 +336,7 @@ function gesture(r, seat, kind) {
   if (Date.now() - (p.gestureAt || 0) < 3000) return 'Не так часто';
   p.gestureAt = Date.now();
   p.gesture = kind === 'brow' ? (crypto.randomInt(2) ? 'browL' : 'browR') : kind; // какая бровь — решает случай
-  r.gestures.push({ seat, at: p.gestureAt, caught: false });
+  r.gestures.push({ seat, at: p.gestureAt, gesture: kind, caught: false });
   setTimeout(() => { p.gesture = null; broadcast(r); }, GESTURE_MS[kind]);
   return null;
 }
@@ -346,7 +351,14 @@ function catchCheat(r, seat) {
   if (!g) { p.catchBlock = now + 10000; return 'Палить некого. Кнопка закрыта на 10 секунд'; }
   g.caught = true;
   const t = teamOf(g.seat);
+  const why = !sly ? `Знак: ${GESTURE_NAME[g.gesture]}`
+    : sly.suit === 'trump' ? `Не кладёт козырь, а он есть: ${cardName(sly.proof)}`
+    : `Бьёт козырем ${cardName(sly.card)}, а масть есть: ${cardName(sly.proof)}`;
   say(r, `${p.name} спалил${sly ? ' мухлёж' : ''}: ${nameOf(r, g.seat)}! +2 балла`);
+  say(r, why);
+  const cheater = r.seats[g.seat];
+  cheater.busted = { at: now, why };
+  setTimeout(() => broadcast(r), CAUGHT_MS + 50); // убрать ярлык
   if (inHand(r)) r.fines[t] += 2;
   else if (r.result) { // взятка уже посчитана
     r.penalty[t] += 2; r.result.add[t] += 2; r.result.fines[t] += 2;
@@ -589,16 +601,16 @@ function act(r, seat, a) {
   }
   if (a.type === 'play' && r.phase === 'play') {
     const hand = r.hands[seat];
-    const cheating = r.cheat && slyCards(hand, r.table, r.trump, r.strict).includes(a.card);
-    if (!cheating && !legal(hand, r.table, r.trump, r.strict).includes(a.card)) return 'Этой картой ходить нельзя';
+    const cheating = r.cheat && slyCards(hand, r.table, r.trump).includes(a.card);
+    if (!cheating && !legal(hand, r.table, r.trump, mustFollow(r)).includes(a.card)) return 'Этой картой ходить нельзя';
     const trick = r.tricks[0] + r.tricks[1];
     if (cheating) {
       const g = group(r.table[0].card, r.trump);
-      if (!r.sly.some(x => x.seat === seat && x.suit === g && !x.shown)) r.sly.push({ seat, suit: g, shown: 0, trick: null, caught: false });
+      if (!r.sly.some(x => x.seat === seat && x.suit === g && !x.shown)) r.sly.push({ seat, suit: g, card: a.card, proof: null, shown: 0, trick: null, caught: false });
     }
     // игрок показал масть, которую раньше «не имел»: теперь его можно спалить
     for (const x of r.sly)
-      if (x.seat === seat && !x.shown && x.suit === group(a.card, r.trump)) { x.shown = Date.now(); x.trick = trick; botsSpot(r, x); }
+      if (x.seat === seat && !x.shown && x.suit === group(a.card, r.trump)) { x.shown = Date.now(); x.proof = a.card; x.trick = trick; botsSpot(r, x); }
     hand.splice(hand.indexOf(a.card), 1);
     r.table.push({ seat, card: a.card });
     if (r.table.length === 4) finishTrick(r); else r.turn = next(seat);
@@ -632,7 +644,7 @@ function botAction(r, s) {
   if (r.phase === 'choose') return { type: 'deal', mode: Object.keys(MODES)[crypto.randomInt(Object.keys(MODES).length)] };
   if (r.phase === 'bid') { const m = maxTrumps(h); return { type: 'bid', n: m >= 3 ? m : 0 }; }
   if (r.phase === 'trump') return { type: 'trump', suit: r.options[0] };
-  const ok = legal(h, r.table, r.trump, r.strict);
+  const ok = legal(h, r.table, r.trump, mustFollow(r));
   const cost = c => (POINTS[rank(c)] || 0) * 20 + (isTrump(c, r.trump) ? 15 : 0) + RANKS.indexOf(rank(c));
   const cheap = list => list.slice().sort((x, y) => cost(x) - cost(y));
   if (!r.table.length) return { type: 'play', card: cheap(ok)[0] };
@@ -644,7 +656,7 @@ function botAction(r, s) {
   const beat = ok.filter(wins);
   // изредка бот и сам мухлюет, если честно взятку не взять
   if (r.cheat && !beat.length) {
-    const sly = slyCards(h, r.table, r.trump, r.strict).filter(wins);
+    const sly = slyCards(h, r.table, r.trump).filter(wins);
     if (sly.length && crypto.randomInt(5) === 0) return { type: 'play', card: cheap(sly)[0] };
   }
   return { type: 'play', card: cheap(beat.length ? beat : ok)[0] };
@@ -669,6 +681,7 @@ function view(r, seat) {
     code: r.code, phase: r.phase, you: seat, host: !!r.seats[seat].host, strict: r.strict, private: !!r.private, toss: !!r.toss, decor: r.decor || null, cheat: r.cheat, log: r.log,
     quit: r.quit ? { names: r.quit.seats.map(s => r.seats[s].name), mine: r.quit.votes[seat] || null, voted: Object.keys(r.quit.votes).length, voters: humansAt(r).length } : null,
     seats: r.seats.map(p => p && { name: p.name, look: cleanLook(p.look), gesture: p.gesture || null, gestureMs: p.gesture ? Date.now() - p.gestureAt : 0, item: p.item >= 0 ? p.item : -1, left: leftOf(p), chat: p.chat && Date.now() - p.chat.at < CHAT_MS ? p.chat.text : null, goats: p.goats || 0,
+      busted: p.busted && Date.now() - p.busted.at < CAUGHT_MS ? p.busted.why : null,
       using: p.usedAt && Date.now() - p.usedAt < USE_MS ? Date.now() - p.usedAt : null, online: p.bot || !!(p.streams && p.streams.size) }),
     ...(game && {
       dealer: r.dealer, chooser: r.chooser, turn: r.turn, trump: r.trump, caller: r.caller, dispute: r.dispute, toast: r.toast ? r.toast.seats : [],
@@ -677,8 +690,8 @@ function view(r, seat) {
       tricks: r.tricks, trickMs: r.phase === 'trickEnd' ? Date.now() - r.trickAt : 0, pause: PAUSE, penalty: r.penalty, result: r.result, winner: r.winner,
       max: maxTrumps(r.hands[seat]),
       options: r.phase === 'trump' && r.turn === seat ? r.options : [],
-      legal: r.phase === 'play' && r.turn === seat ? legal(r.hands[seat], r.table, r.trump, r.strict) : [],
-      sly: r.cheat && r.phase === 'play' && r.turn === seat ? slyCards(r.hands[seat], r.table, r.trump, r.strict) : [],
+      legal: r.phase === 'play' && r.turn === seat ? legal(r.hands[seat], r.table, r.trump, mustFollow(r)) : [],
+      sly: r.cheat && r.phase === 'play' && r.turn === seat ? slyCards(r.hands[seat], r.table, r.trump) : [],
       dealNo: r.dealNo || 0, pack: r.pack || 9, chooser: r.chooser,
     }),
   };
