@@ -13,6 +13,7 @@ const SUIT_NAME = { C: '♣ крести', S: '♠ пики', H: '♥ черви
 const PAUSE = +process.env.PAUSE || 1800;
 const BOT_DELAY = +process.env.BOT_DELAY || 900;
 const TRICK_MS = +process.env.TRICK_MS || 1000, TOSS_MS = +process.env.TOSS_MS || 3000;
+const DEAL_MS = +process.env.DEAL_MS || 2000; // длится анимация раздачи
 
 const rank = c => c[0], suit = c => c[1];
 const isTrump = (c, t) => rank(c) === 'J' || suit(c) === t;
@@ -37,6 +38,13 @@ function legal(hand, table, t, strict) {
   const same = hand.filter(c => group(c, t) === g);
   return same.length ? same : hand.slice();
 }
+// «мухлёж» в нечистой игре: есть масть хода, но игрок всё равно кладёт козырь
+function slyCards(hand, table, t, strict) {
+  if (!strict || !table.length) return [];
+  const g = group(table[0].card, t);
+  return g !== 'trump' && hand.some(c => group(c, t) === g) ? hand.filter(c => isTrump(c, t)) : [];
+}
+const SLY_MS = 4000; // столько как минимум можно спалить после того, как утаённая масть показана
 const suitCards = (hand, s) => hand.filter(c => suit(c) === s && rank(c) !== 'J');
 const jacks = hand => hand.filter(c => rank(c) === 'J').length;
 const trumpCount = (hand, s) => suitCards(hand, s).length + jacks(hand);
@@ -175,7 +183,7 @@ function startMatch(r) {
 }
 function prepare(r) {
   Object.assign(r, { phase: 'choose', turn: r.chooser, hands: [[], [], [], []], table: [], bids: [null, null, null, null],
-    trump: null, caller: null, dispute: null, talk: true, fines: [0, 0], gestures: [], piles: [[], []], tricks: [0, 0], options: [], result: null, winner: null,
+    trump: null, caller: null, dispute: null, talk: true, fines: [0, 0], gestures: [], sly: [], piles: [[], []], tricks: [0, 0], options: [], result: null, winner: null,
     ask: pickOne(ASK), choice: null, says: [null, null, null, null] });
 }
 
@@ -193,6 +201,9 @@ function deal(r, mode) {
       else r.hands[s].push(...d.splice(0, Math.min(pack, need)));
     }
   r.fromDeal = mode === 'trick';
+  r.dealNo = (r.dealNo || 0) + 1;
+  r.pack = mode === 'trick' ? 1 : mode === 'updown' ? 2 : mode === 'middle' ? 3 : +mode; // пачками по сколько летят карты
+  r.dealtAt = Date.now();
   r.choice = pickOne(CHOICE[mode]);
   say(r, `${nameOf(r, r.chooser)}: раздача ${MODES[mode].name}`);
   if (mode === 'trick') layTrick(r, order.map(s => ({ seat: s, card: d.shift() })));
@@ -329,11 +340,13 @@ function catchCheat(r, seat) {
   const p = r.seats[seat], now = Date.now();
   if (!r.cheat) return 'Сейчас нельзя';
   if (now < (p.catchBlock || 0)) return 'Ложная тревога: подождите немного';
-  const g = r.gestures.find(x => !x.caught && teamOf(x.seat) !== teamOf(seat) && now - x.at <= CATCH_MS);
+  const trick = r.tricks[0] + r.tricks[1];
+  const sly = r.sly && r.sly.find(x => !x.caught && x.shown && teamOf(x.seat) !== teamOf(seat) && (x.trick === trick && inHand(r) || now - x.shown <= SLY_MS));
+  const g = sly || r.gestures.find(x => !x.caught && teamOf(x.seat) !== teamOf(seat) && now - x.at <= CATCH_MS);
   if (!g) { p.catchBlock = now + 10000; return 'Палить некого. Кнопка закрыта на 10 секунд'; }
   g.caught = true;
   const t = teamOf(g.seat);
-  say(r, `${p.name} спалил: ${nameOf(r, g.seat)}! +2 балла`);
+  say(r, `${p.name} спалил${sly ? ' мухлёж' : ''}: ${nameOf(r, g.seat)}! +2 балла`);
   if (inHand(r)) r.fines[t] += 2;
   else if (r.result) { // взятка уже посчитана
     r.penalty[t] += 2; r.result.add[t] += 2; r.result.fines[t] += 2;
@@ -343,7 +356,7 @@ function catchCheat(r, seat) {
 }
 
 function botCheat(r) {
-  if (!r.cheat || !inHand(r) || r.cheatTimer) return;
+  if (r.quit || !r.cheat || !inHand(r) || r.cheatTimer) return;
   r.cheatTimer = setTimeout(() => {
     r.cheatTimer = null;
     const bots = [0, 1, 2, 3].filter(s => r.seats[s].bot);
@@ -398,7 +411,7 @@ function endToast(r) {
 }
 
 function botUse(r) {
-  if (!r.cheat || r.useTimer || r.phase === 'lobby' || r.phase === 'gameOver') return;
+  if (r.quit || !r.cheat || r.useTimer || r.phase === 'lobby' || r.phase === 'gameOver') return;
   r.useTimer = setTimeout(() => {
     r.useTimer = null;
     const bots = [0, 1, 2, 3].filter(s => r.seats[s].bot);
@@ -406,6 +419,14 @@ function botUse(r) {
     useItem(r, bots[crypto.randomInt(bots.length)]);
     broadcast(r);
   }, 7000 + crypto.randomInt(9000));
+}
+
+// бот-соперник иногда замечает мухлёж человека
+function botsSpot(r, x) {
+  if (r.seats[x.seat].bot) return;
+  const foe = [0, 1, 2, 3].find(s => teamOf(s) !== teamOf(x.seat) && r.seats[s].bot);
+  if (foe === undefined || crypto.randomInt(10) >= 4) return;
+  setTimeout(() => { if (!r.quit && !x.caught && !catchCheat(r, foe)) broadcast(r); }, 800);
 }
 
 // боты-соперники иногда замечают знак человека
@@ -437,9 +458,53 @@ function randomLook() {
 const newBot = i => ({ name: 'Бот ' + (i + 1), bot: true, look: randomLook(), item: crypto.randomInt(ITEM_COUNT) });
 const cleanDecor = d => Object.fromEntries(['table', 'face'].map(k => [k, d && Number.isInteger(d[k]) && d[k] >= 0 && d[k] < 20 ? d[k] : 0]));
 
+// ---------- выход из игры ----------
+// Живые игроки за столом: без ботов и без ушедших.
+const humansAt = r => [0, 1, 2, 3].filter(s => r.seats[s] && !r.seats[s].bot && !r.seats[s].gone);
+// Остальные решают: бот на место ушедшего или конец партии. Большинство решает сразу, при ничьей садится бот.
+function settleQuit(r) {
+  const q = r.quit;
+  if (!q) return;
+  const voters = humansAt(r);
+  if (!voters.length) { rooms.delete(r.code); return; }
+  for (const s of Object.keys(q.votes)) if (!voters.includes(+s)) delete q.votes[s];
+  const count = c => Object.values(q.votes).filter(v => v === c).length, need = Math.floor(voters.length / 2) + 1;
+  const pick = count('bot') >= need ? 'bot' : count('end') >= need ? 'end' : Object.keys(q.votes).length === voters.length ? 'bot' : null;
+  if (!pick) return;
+  r.quit = null;
+  if (pick === 'bot') {
+    for (const s of q.seats) { const old = r.seats[s]; r.seats[s] = { ...newBot(s), goats: old.goats || 0 }; say(r, `Бот занял место игрока: ${old.name}`); }
+    return;
+  }
+  for (const s of q.seats) r.seats[s] = null;
+  Object.assign(r, { phase: 'lobby', turn: null, table: [], toast: null, clink: null, talk: false });
+  if (!r.seats.some(p => p && p.host)) r.seats[voters[0]].host = true;
+  say(r, 'Партия остановлена: игроки решили закончить');
+}
+
 // Одно действие игрока. Возвращает текст ошибки или null.
 function act(r, seat, a) {
   const p = r.seats[seat];
+  if (r.quit && !['leave', 'quitVote', 'chat'].includes(a.type)) return 'Игра на паузе: остальные решают, что делать';
+  if (a.type === 'leave' && r.phase !== 'lobby') {
+    const wasHost = p.host;
+    Object.assign(p, { gone: true, token: null, host: false, gesture: null });
+    if (!humansAt(r).length) { rooms.delete(r.code); return null; }
+    if (wasHost) r.seats[humansAt(r)[0]].host = true;
+    say(r, `${p.name} вышел из комнаты`);
+    r.quit = r.quit || { seats: [], votes: {} };
+    r.quit.seats.push(seat);
+    settleQuit(r);
+    return null;
+  }
+  if (a.type === 'quitVote') {
+    if (!r.quit) return 'Сейчас голосовать не о чем';
+    if (p.gone) return 'Вы уже вышли';
+    if (!['bot', 'end'].includes(a.choice)) return 'Нужно выбрать: бот или конец партии';
+    r.quit.votes[seat] = a.choice;
+    settleQuit(r);
+    return null;
+  }
   if (a.type === 'seat' && r.phase === 'lobby') {
     const to = a.seat;
     if (![0, 1, 2, 3].includes(to) || r.seats[to]) return 'Место занято';
@@ -524,7 +589,16 @@ function act(r, seat, a) {
   }
   if (a.type === 'play' && r.phase === 'play') {
     const hand = r.hands[seat];
-    if (!legal(hand, r.table, r.trump, r.strict).includes(a.card)) return 'Этой картой ходить нельзя';
+    const cheating = r.cheat && slyCards(hand, r.table, r.trump, r.strict).includes(a.card);
+    if (!cheating && !legal(hand, r.table, r.trump, r.strict).includes(a.card)) return 'Этой картой ходить нельзя';
+    const trick = r.tricks[0] + r.tricks[1];
+    if (cheating) {
+      const g = group(r.table[0].card, r.trump);
+      if (!r.sly.some(x => x.seat === seat && x.suit === g && !x.shown)) r.sly.push({ seat, suit: g, shown: 0, trick: null, caught: false });
+    }
+    // игрок показал масть, которую раньше «не имел»: теперь его можно спалить
+    for (const x of r.sly)
+      if (x.seat === seat && !x.shown && x.suit === group(a.card, r.trump)) { x.shown = Date.now(); x.trick = trick; botsSpot(r, x); }
     hand.splice(hand.indexOf(a.card), 1);
     r.table.push({ seat, card: a.card });
     if (r.table.length === 4) finishTrick(r); else r.turn = next(seat);
@@ -566,18 +640,26 @@ function botAction(r, s) {
     const give = ok.filter(c => !isTrump(c, r.trump)).sort((x, y) => (POINTS[rank(y)] || 0) - (POINTS[rank(x)] || 0));
     return { type: 'play', card: give[0] || cheap(ok)[0] };
   }
-  const beat = ok.filter(c => trickWinner([...r.table, { seat: s, card: c }], r.trump) === s);
+  const wins = c => trickWinner([...r.table, { seat: s, card: c }], r.trump) === s;
+  const beat = ok.filter(wins);
+  // изредка бот и сам мухлюет, если честно взятку не взять
+  if (r.cheat && !beat.length) {
+    const sly = slyCards(h, r.table, r.trump, r.strict).filter(wins);
+    if (sly.length && crypto.randomInt(5) === 0) return { type: 'play', card: cheap(sly)[0] };
+  }
   return { type: 'play', card: cheap(beat.length ? beat : ok)[0] };
 }
 
 function scheduleBot(r) {
   const s = r.turn;
-  if (r.botTimer || s == null || r.phase === 'lobby' || !r.seats[s] || !r.seats[s].bot) return;
+  if (r.botTimer || r.quit || s == null || r.phase === 'lobby' || !r.seats[s] || !r.seats[s].bot) return;
   r.botTimer = setTimeout(() => {
     r.botTimer = null;
+    if (r.quit) return;
     if (r.turn != null && r.seats[r.turn].bot) act(r, r.turn, botAction(r, r.turn));
     broadcast(r);
-  }, BOT_DELAY * (r.phase === 'choose' || (r.phase === 'bid' && s === r.chooser) || (r.phase === 'trump' && r.dispute) ? 3 : 1));
+  }, BOT_DELAY * (r.phase === 'choose' || (r.phase === 'bid' && s === r.chooser) || (r.phase === 'trump' && r.dispute) ? 3 : 1)
+    + (r.phase === 'bid' && r.dealtAt ? Math.max(0, DEAL_MS - (Date.now() - r.dealtAt)) : 0)); // боты ждут конца раздачи
 }
 
 // Что видит конкретный игрок: чужие карты и взятки не отправляются.
@@ -585,6 +667,7 @@ function view(r, seat) {
   const game = r.phase !== 'lobby';
   return {
     code: r.code, phase: r.phase, you: seat, host: !!r.seats[seat].host, strict: r.strict, private: !!r.private, toss: !!r.toss, decor: r.decor || null, cheat: r.cheat, log: r.log,
+    quit: r.quit ? { names: r.quit.seats.map(s => r.seats[s].name), mine: r.quit.votes[seat] || null, voted: Object.keys(r.quit.votes).length, voters: humansAt(r).length } : null,
     seats: r.seats.map(p => p && { name: p.name, look: cleanLook(p.look), gesture: p.gesture || null, gestureMs: p.gesture ? Date.now() - p.gestureAt : 0, item: p.item >= 0 ? p.item : -1, left: leftOf(p), chat: p.chat && Date.now() - p.chat.at < CHAT_MS ? p.chat.text : null, goats: p.goats || 0,
       using: p.usedAt && Date.now() - p.usedAt < USE_MS ? Date.now() - p.usedAt : null, online: p.bot || !!(p.streams && p.streams.size) }),
     ...(game && {
@@ -595,6 +678,8 @@ function view(r, seat) {
       max: maxTrumps(r.hands[seat]),
       options: r.phase === 'trump' && r.turn === seat ? r.options : [],
       legal: r.phase === 'play' && r.turn === seat ? legal(r.hands[seat], r.table, r.trump, r.strict) : [],
+      sly: r.cheat && r.phase === 'play' && r.turn === seat ? slyCards(r.hands[seat], r.table, r.trump, r.strict) : [],
+      dealNo: r.dealNo || 0, pack: r.pack || 9, chooser: r.chooser,
     }),
   };
 }
@@ -613,6 +698,17 @@ function broadcast(r) {
 
 // ---------- веб-сервер ----------
 const PAGE = fs.readFileSync(path.join(__dirname, 'index.html'));
+// страница берётся из сети, а без связи — из последней сохранённой копии; игру (/events, /api) не трогаем
+const SW = `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin || !(u.pathname === '/' || u.pathname.startsWith('/icon-'))) return;
+  e.respondWith(fetch(e.request).then(res => {
+    const copy = res.clone();
+    if (res.ok) caches.open('kozel').then(c => c.put(u.pathname, copy));
+    return res;
+  }).catch(() => caches.match(u.pathname)));
+});`;
 const json = (res, code, data) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
 const findSeat = (r, token) => r.seats.findIndex(p => p && p.token === token);
 
@@ -660,7 +756,17 @@ function handle(req, res) {
     return res.end(PAGE);
   }
   if (req.method === 'GET' && url.pathname === '/manifest.json')
-    return json(res, 200, { name: 'Сиверский козёл', short_name: 'Козёл', start_url: '/', display: 'fullscreen', background_color: '#14513a', theme_color: '#14513a' });
+    return json(res, 200, { id: '/', name: 'Сиверский козёл', short_name: 'Козёл', lang: 'ru', start_url: '/', scope: '/', display: 'fullscreen', background_color: '#22100a', theme_color: '#22100a',
+      icons: [192, 512].map(n => ({ src: `/icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any maskable' })) });
+  if (req.method === 'GET' && url.pathname === '/sw.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end(SW);
+  }
+  const icon = req.method === 'GET' && /^\/icon-(192|512)\.png$/.exec(url.pathname);
+  if (icon) return fs.readFile(path.join(__dirname, `icon-${icon[1]}.png`), (err, png) => {
+    res.writeHead(err ? 404 : 200, { 'Content-Type': 'image/png' });
+    res.end(png);
+  });
   if (req.method === 'GET' && url.pathname === '/events') {
     const r = rooms.get(url.searchParams.get('room'));
     const seat = r ? findSeat(r, url.searchParams.get('token') || '') : -1;
